@@ -12,7 +12,7 @@ class Api:
 
     def set_list_mode(self, expanded):
         if expanded:
-            self._win.resize(375, 760)
+            self._win.resize(375, 635)
         else:
             self._win.resize(375, 565)
 
