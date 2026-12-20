@@ -21,8 +21,13 @@ jobs:
       - name: Install PyInstaller and PyWebView
         run: python -m pip install --upgrade pip pyinstaller pywebview
 
-      - name: Build EXE
-        run: python -m PyInstaller --noconfirm --onefile --windowed --name "LCGJukebox" --add-data "index.html;." app_launcher.py
+      - name: Build EXE with Camera Icon
+        run: |
+          if (Test-Path "icon.ico") {
+            python -m PyInstaller --noconfirm --onefile --windowed --name "LCGJukebox" --icon "icon.ico" --add-data "index.html;." app_launcher.py
+          } else {
+            python -m PyInstaller --noconfirm --onefile --windowed --name "LCGJukebox" --add-data "index.html;." app_launcher.py
+          }
 
       - name: Upload EXE
         uses: actions/upload-artifact@v4
