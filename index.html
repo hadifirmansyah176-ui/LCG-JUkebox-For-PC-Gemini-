@@ -3,8 +3,51 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v6</title>
+  <title>LCG Jukebox PC v7</title>
   <style>
+    :root {
+      --shell-bg: #d9f5ce;
+      --topbar-bg: #b8bff0;
+      --panel-bg: #c3c7f4;
+      --sub-bg: #9fa5d8;
+      --scope-bg: #494e66;
+      --border: #111111;
+      --text: #0f172a;
+      --muted: #5b61a6;
+      --accent: #2563eb;
+      --thumb-bg: #e8df5a;
+      --popup-bg: #d9f5ce;
+    }
+
+    /* Skin baru dari warna gambar sebelah kiri (Slate Blue / Classic Retro) */
+    body[data-skin="left_retro"] {
+      --shell-bg: #9eb0dc;
+      --topbar-bg: #6b7fb3;
+      --panel-bg: #8a9fd0;
+      --sub-bg: #dce5f7;
+      --scope-bg: #2c3c63;
+      --border: #1d2942;
+      --text: #0e1726;
+      --muted: #243656;
+      --accent: #b91c1c;
+      --thumb-bg: #22c55e;
+      --popup-bg: #dce5f7;
+    }
+
+    body[data-skin="mint_dark"] {
+      --shell-bg: #1e293b;
+      --topbar-bg: #0f172a;
+      --panel-bg: #334155;
+      --sub-bg: #475569;
+      --scope-bg: #090d16;
+      --border: #020617;
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #38bdf8;
+      --thumb-bg: #facc15;
+      --popup-bg: #1e293b;
+    }
+
     * {
       box-sizing: border-box;
       user-select: none;
@@ -19,138 +62,135 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 8px;
     }
 
+    /* Perbandingan ukuran ringkas seperti gambar kiri */
     .app-shell {
-      width: 400px;
-      background: #d9f5ce;
-      border: 3px solid #111;
-      border-radius: 16px;
+      width: 392px;
+      background: var(--shell-bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
       overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
       display: flex;
       flex-direction: column;
     }
 
     .top-bar {
-      background: #b8bff0;
-      border-bottom: 2px solid #111;
-      padding: 8px 10px;
+      background: var(--topbar-bg);
+      border-bottom: 2px solid var(--border);
+      padding: 6px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
       position: relative;
     }
 
     .timer-btn {
       display: flex;
       align-items: center;
-      gap: 5px;
-      background: #9fa5d8;
-      border: 2px solid #181818;
-      border-radius: 7px;
-      padding: 2px 7px;
+      gap: 4px;
+      background: var(--sub-bg);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
       cursor: pointer;
-      color: #0f172a;
-      font-size: 11px;
+      color: var(--text);
+      font-size: 10px;
       font-weight: bold;
       flex-shrink: 0;
     }
-    .timer-btn:hover { filter: brightness(1.07); }
     .timer-btn.active {
       background: #2563eb;
       color: #ffffff;
-      border-color: #1e3a8a;
     }
     .timer-btn img {
-      width: 24px;
-      height: 24px;
+      width: 20px;
+      height: 20px;
       object-fit: contain;
-      border-radius: 4px;
+      border-radius: 3px;
       background: #ffffff;
-      border: 1px solid #111;
+      border: 1px solid var(--border);
     }
 
     .top-title {
       flex: 1;
       text-align: center;
-      font-size: 19px;
+      font-size: 17px;
       font-weight: bold;
-      color: #0f172a;
+      color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
     .top-btn-list {
-      background: #9fa5d8;
-      border: 2px solid #181818;
+      background: var(--sub-bg);
+      border: 2px solid var(--border);
       border-radius: 5px;
-      padding: 3px 8px;
-      font-size: 12px;
+      padding: 2px 7px;
+      font-size: 11px;
       font-weight: bold;
       cursor: pointer;
-      color: #0f172a;
+      color: var(--text);
       flex-shrink: 0;
     }
-    .top-btn-list:hover { filter: brightness(1.06); }
 
     .timer-popup {
       display: none;
       position: absolute;
-      top: 48px;
-      left: 10px;
-      background: #d9f5ce;
-      border: 2px solid #111;
-      border-radius: 8px;
+      top: 40px;
+      left: 8px;
+      background: var(--popup-bg);
+      border: 2px solid var(--border);
+      border-radius: 7px;
       box-shadow: 0 8px 20px rgba(0,0,0,0.35);
-      min-width: 175px;
+      min-width: 165px;
       z-index: 30;
       overflow: hidden;
     }
     .timer-popup.open { display: block; }
 
     .content {
-      padding: 12px;
+      padding: 8px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 7px;
     }
 
     .panel {
-      background: #c3c7f4;
-      border: 2px solid #111;
-      border-radius: 14px;
-      padding: 12px;
-      box-shadow: inset 1px 1px 0 rgba(255,255,255,0.6), inset -1px -1px 0 rgba(0,0,0,0.18);
+      background: var(--panel-bg);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
     }
 
     .top-row {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 8px;
     }
 
     .countdown-box {
-      background: #9fa5d8;
-      border: 2px solid #181818;
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 21px;
+      background: var(--sub-bg);
+      border: 2px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 7px;
+      font-size: 18px;
       font-weight: bold;
       color: #ffffff;
       text-shadow: 1px 1px 0 #111, -1px -1px 0 #111, 1px -1px 0 #111, -1px 1px 0 #111;
-      min-width: 80px;
+      min-width: 70px;
       text-align: center;
     }
 
     .cover-frame {
-      width: 88px;
-      height: 88px;
-      background: #111;
-      padding: 3px;
+      width: 68px;
+      height: 68px;
+      background: var(--border);
+      padding: 2px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -160,13 +200,13 @@
     .cover-inner {
       width: 100%;
       height: 100%;
-      background: #9fa5d8;
+      background: var(--sub-bg);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 36px;
+      font-size: 28px;
       font-weight: bold;
-      color: #0f172a;
+      color: var(--text);
       overflow: hidden;
     }
 
@@ -179,10 +219,10 @@
 
     .scope-box {
       flex: 1;
-      height: 76px;
-      background: #494e66;
-      border: 2px solid #181818;
-      border-radius: 6px;
+      height: 60px;
+      background: var(--scope-bg);
+      border: 2px solid var(--border);
+      border-radius: 5px;
       overflow: hidden;
     }
 
@@ -194,8 +234,8 @@
 
     .mid-row {
       display: flex;
-      gap: 10px;
-      margin-top: 12px;
+      gap: 8px;
+      margin-top: 8px;
       align-items: stretch;
     }
 
@@ -205,40 +245,40 @@
       display: flex;
       flex-direction: column;
       justify-content: center;
-      gap: 8px;
+      gap: 5px;
     }
 
     .field-label-row {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      font-size: 13px;
+      font-size: 11px;
       font-style: italic;
-      color: #5b61a6;
+      color: var(--muted);
     }
 
     .field-value {
-      font-size: 18px;
+      font-size: 15px;
       font-weight: bold;
-      color: #0f172a;
+      color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      border-bottom: 2px solid #8a90c4;
-      padding-bottom: 3px;
+      border-bottom: 1.5px solid var(--border);
+      padding-bottom: 2px;
     }
 
     .vol-panel {
-      width: 94px;
+      width: 88px;
       flex-shrink: 0;
-      background: #9fa5d8;
-      border: 2px solid #181818;
-      border-radius: 8px;
-      padding: 6px;
+      background: var(--sub-bg);
+      border: 2px solid var(--border);
+      border-radius: 7px;
+      padding: 5px;
       display: flex;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 6px;
+      gap: 5px;
     }
 
     .vol-left {
@@ -247,51 +287,50 @@
       align-items: center;
       justify-content: flex-end;
       flex: 1;
-      gap: 4px;
+      gap: 3px;
     }
 
     .vol-num {
-      font-size: 15px;
+      font-size: 13px;
       font-weight: bold;
-      color: #0f172a;
+      color: var(--text);
     }
     .vol-num.boost-on { color: #1d4ed8; }
 
     .speaker-btn {
-      width: 44px;
-      height: 44px;
+      width: 38px;
+      height: 38px;
       border-radius: 50%;
-      border: 2px solid #181818;
+      border: 2px solid var(--border);
       background: #cbd5e1;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 6px;
+      padding: 5px;
     }
     .speaker-btn svg {
-      width: 26px;
-      height: 26px;
+      width: 22px;
+      height: 22px;
       fill: #334155;
     }
     .speaker-btn.boost-active {
       background: #2563eb;
       border-color: #1e3a8a;
-      box-shadow: 0 0 12px rgba(37, 99, 235, 0.85);
+      box-shadow: 0 0 10px rgba(37, 99, 235, 0.85);
     }
     .speaker-btn.boost-active svg { fill: #ffffff; }
 
     .boost-tag {
-      font-size: 9px;
+      font-size: 8px;
       font-weight: bold;
-      color: #334155;
+      color: var(--text);
       text-align: center;
     }
-    .boost-tag.active { color: #1d4ed8; }
 
     .vu-bars {
-      width: 20px;
-      height: 92px;
+      width: 16px;
+      height: 76px;
       display: flex;
       flex-direction: column-reverse;
       gap: 2px;
@@ -310,11 +349,11 @@
     .vu-seg.on-blue { background: #2563eb; border-color: #1e40af; }
 
     .seek-wrap {
-      margin-top: 12px;
-      background: #8f94c4;
-      border: 2px solid #181818;
-      border-radius: 8px;
-      padding: 4px 6px;
+      margin-top: 8px;
+      background: var(--sub-bg);
+      border: 2px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 5px;
       display: flex;
       align-items: center;
     }
@@ -323,16 +362,16 @@
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 10px;
+      height: 9px;
       background: transparent;
       cursor: pointer;
     }
     #seekBar::-webkit-slider-thumb {
       -webkit-appearance: none;
-      width: 22px;
-      height: 14px;
-      background: #e8df5a;
-      border: 2px solid #181818;
+      width: 20px;
+      height: 12px;
+      background: var(--thumb-bg);
+      border: 2px solid var(--border);
       border-radius: 2px;
       cursor: pointer;
     }
@@ -343,29 +382,29 @@
       justify-content: space-between;
       gap: 6px;
     }
-    .next-label { font-size: 14px; font-style: italic; color: #5b61a6; }
-    .track-counter { font-size: 16px; font-weight: bold; color: #0f172a; }
-    .icon-btns { display: flex; gap: 6px; }
+    .next-label { font-size: 12px; font-style: italic; color: var(--muted); }
+    .track-counter { font-size: 13px; font-weight: bold; color: var(--text); }
+    .icon-btns { display: flex; gap: 5px; }
     .mini-btn {
-      width: 34px;
-      height: 28px;
-      background: #9fa5d8;
-      border: 2px solid #181818;
-      border-radius: 5px;
+      width: 30px;
+      height: 24px;
+      background: var(--sub-bg);
+      border: 2px solid var(--border);
+      border-radius: 4px;
       cursor: pointer;
-      font-size: 15px;
+      font-size: 13px;
       font-weight: bold;
-      color: #0f172a;
+      color: var(--text);
       display: flex;
       align-items: center;
       justify-content: center;
-      opacity: 0.55;
+      opacity: 0.6;
     }
-    .mini-btn.active { opacity: 1; background: #7c84d6; color: #fff; }
+    .mini-btn.active { opacity: 1; background: var(--accent); color: #fff; }
     .next-title {
-      margin-top: 4px;
-      font-size: 15px;
-      color: #4f5494;
+      margin-top: 3px;
+      font-size: 13px;
+      color: var(--text);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -373,61 +412,58 @@
 
     .drawer-panel {
       display: none;
-      padding: 10px;
-      max-height: 210px;
+      padding: 8px;
+      max-height: 180px;
       overflow-y: auto;
     }
     .drawer-panel.open { display: block; }
 
-    /* Saat tombol List ditekan: memanjang ke bawah ukuran 10cm x 15cm */
+    /* Saat tombol List ditekan: memanjang ke bawah proporsional (10x15 cm feel) */
     #drawerPlaylist.open {
-      width: 10cm;
-      height: 15cm;
-      max-width: 100%;
-      max-height: 15cm;
-      margin: 0 auto;
+      height: 290px;
+      max-height: 290px;
     }
 
     .drawer-title {
-      font-size: 13px;
+      font-size: 12px;
       font-weight: bold;
-      color: #0f172a;
-      margin-bottom: 6px;
+      color: var(--text);
+      margin-bottom: 5px;
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
     .pl-item {
-      padding: 6px 8px;
-      border-radius: 6px;
+      padding: 5px 7px;
+      border-radius: 5px;
       cursor: pointer;
-      font-size: 13px;
-      color: #0f172a;
-      border-bottom: 1px solid #9fa5d8;
+      font-size: 12px;
+      color: var(--text);
+      border-bottom: 1px solid var(--border);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
-    .pl-item:hover { background: #a8ade6; }
-    .pl-item.active { background: #5b61a6; color: #fff; font-weight: bold; }
+    .pl-item:hover { background: var(--sub-bg); }
+    .pl-item.active { background: var(--accent); color: #fff; font-weight: bold; }
 
     .album-preview {
       width: 100%;
-      max-height: 155px;
+      max-height: 135px;
       object-fit: contain;
       background: #111;
-      border-radius: 6px;
+      border-radius: 5px;
       display: none;
     }
 
     .lyric-textarea {
       width: 100%;
-      height: 135px;
-      background: #eef1ff;
-      color: #0f172a;
-      border: 2px solid #181818;
-      border-radius: 6px;
+      height: 120px;
+      background: var(--sub-bg);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 5px;
       padding: 6px;
       font-size: 12px;
       resize: none;
@@ -437,76 +473,72 @@
     .tool-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 6px;
+      gap: 5px;
     }
     .tool-btn {
-      background: #9fa5d8;
-      border: 2px solid #181818;
-      border-radius: 6px;
-      padding: 7px 6px;
-      font-size: 12px;
+      background: var(--sub-bg);
+      border: 2px solid var(--border);
+      border-radius: 5px;
+      padding: 6px;
+      font-size: 11px;
       font-weight: bold;
-      color: #0f172a;
+      color: var(--text);
       cursor: pointer;
     }
-    .tool-btn:hover { filter: brightness(1.08); }
 
     .bottom-bar {
-      background: #c3c7f4;
-      border-top: 2px solid #111;
+      background: var(--topbar-bg);
+      border-top: 2px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 8px 12px;
+      padding: 6px 10px;
       position: relative;
     }
 
     .soft-btn {
       background: none;
       border: none;
-      font-size: 17px;
+      font-size: 15px;
       font-weight: bold;
-      color: #0f172a;
+      color: var(--text);
       cursor: pointer;
-      padding: 4px 6px;
+      padding: 3px 6px;
     }
-    .soft-btn:hover { color: #2563eb; }
 
     .transport-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
     }
     .transport-btn {
-      background: #9fa5d8;
-      border: 2px solid #181818;
-      border-radius: 6px;
-      color: #0f172a;
-      font-size: 16px;
+      background: var(--sub-bg);
+      border: 2px solid var(--border);
+      border-radius: 5px;
+      color: var(--text);
+      font-size: 14px;
       font-weight: bold;
-      width: 38px;
-      height: 32px;
+      width: 36px;
+      height: 28px;
       display: flex;
       align-items: center;
       justify-content: center;
       cursor: pointer;
     }
     .play-soft-btn {
-      font-size: 19px;
-      width: 46px;
-      height: 34px;
-      background: #7c84d6;
+      width: 44px;
+      background: var(--accent);
       color: #fff;
     }
 
     .menu-popup {
       display: none;
       position: absolute;
-      bottom: 52px;
-      left: 10px;
-      background: #d9f5ce;
-      border: 2px solid #111;
-      border-radius: 8px;
+      bottom: 44px;
+      left: 8px;
+      background: var(--popup-bg);
+      border: 2px solid var(--border);
+      border-radius: 7px;
       box-shadow: 0 8px 20px rgba(0,0,0,0.35);
       min-width: 215px;
       z-index: 30;
@@ -515,48 +547,48 @@
     .menu-popup.open { display: block; }
 
     .menu-opt {
-      padding: 8px 12px;
-      font-size: 13px;
+      padding: 7px 10px;
+      font-size: 12px;
       font-weight: bold;
-      color: #0f172a;
+      color: var(--text);
       cursor: pointer;
-      border-bottom: 1px solid #9ec990;
+      border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
     .menu-opt:last-child { border-bottom: none; }
-    .menu-opt:hover { background: #b8bff0; }
+    .menu-opt:hover { background: var(--sub-bg); }
 
-    .eq-submenu {
+    .sub-menu {
       display: none;
-      background: #c8ebc0;
-      border-bottom: 1px solid #9ec990;
+      background: var(--panel-bg);
+      border-bottom: 1px solid var(--border);
     }
-    .eq-submenu.open { display: block; }
-    .eq-opt {
-      padding: 6px 12px 6px 24px;
-      font-size: 12px;
+    .sub-menu.open { display: block; }
+    .sub-opt {
+      padding: 6px 10px 6px 22px;
+      font-size: 11px;
       font-weight: bold;
-      color: #0f172a;
+      color: var(--text);
       cursor: pointer;
-      border-bottom: 1px dashed #8bb880;
+      border-bottom: 1px dashed var(--border);
     }
-    .eq-opt:last-child { border-bottom: none; }
-    .eq-opt:hover { background: #b8bff0; }
-    .eq-opt.active { background: #2563eb; color: #ffffff; }
+    .sub-opt:last-child { border-bottom: none; }
+    .sub-opt:hover { background: var(--sub-bg); }
+    .sub-opt.active { background: #2563eb; color: #ffffff; }
 
     .exit-banner {
       display: none;
       text-align: center;
-      padding: 18px;
-      font-size: 14px;
-      color: #0f172a;
+      padding: 16px;
+      font-size: 13px;
+      color: var(--text);
       font-weight: bold;
     }
   </style>
 </head>
-<body>
+<body data-skin="left_retro">
   <div class="app-shell" id="appShell">
     <div class="top-bar">
       <button class="timer-btn" id="btnTimer" title="Sleep Timer (Pause Otomatis)">
@@ -587,7 +619,7 @@
             </div>
           </div>
           <div class="scope-box">
-            <canvas id="waveformCanvas" width="160" height="76"></canvas>
+            <canvas id="waveformCanvas" width="160" height="60"></canvas>
           </div>
         </div>
 
@@ -645,7 +677,7 @@
           <button class="top-btn-list" id="btnLoadExternalArt">Ganti Gambar</button>
         </div>
         <img id="albumArtLarge" class="album-preview" alt="Album Art" />
-        <div id="albumArtEmpty" style="font-size:12px; color:#334155;">Tidak ada gambar cover pada MP3 ini.</div>
+        <div id="albumArtEmpty" style="font-size:12px;">Tidak ada gambar cover pada MP3 ini.</div>
       </div>
 
       <div class="panel drawer-panel" id="drawerLyric">
@@ -676,16 +708,24 @@
       <div class="menu-popup" id="menuPopup">
         <div class="menu-opt" id="optOpenFiles">Buka File Audio...</div>
         <div class="menu-opt" id="optEqToggle"><span>Equalizer</span><span id="eqCurrentLabel">Flat &#9662;</span></div>
-        <div class="eq-submenu" id="eqSubmenu">
-          <div class="eq-opt active" data-eq="Flat">Flat</div>
-          <div class="eq-opt" data-eq="Bass + Treble">Bass + Treble</div>
-          <div class="eq-opt" data-eq="Super Bass">Super Bass</div>
-          <div class="eq-opt" data-eq="Rock">Rock</div>
-          <div class="eq-opt" data-eq="Classical">Classical</div>
-          <div class="eq-opt" data-eq="Dance">Dance</div>
-          <div class="eq-opt" data-eq="Pop">Pop</div>
-          <div class="eq-opt" data-eq="Club">Club</div>
-          <div class="eq-opt" data-eq="Reggae">Reggae</div>
+        <div class="sub-menu" id="eqSubmenu">
+          <div class="sub-opt active" data-eq="Flat">Flat</div>
+          <div class="sub-opt" data-eq="Bass + Treble">Bass + Treble</div>
+          <div class="sub-opt" data-eq="Super Bass">Super Bass</div>
+          <div class="sub-opt" data-eq="Rock">Rock</div>
+          <div class="sub-opt" data-eq="Classical">Classical</div>
+          <div class="sub-opt" data-eq="Dance">Dance</div>
+          <div class="sub-opt" data-eq="Pop">Pop</div>
+          <div class="sub-opt" data-eq="Club">Club</div>
+          <div class="sub-opt" data-eq="Reggae">Reggae</div>
+        </div>
+        <div class="menu-opt" id="optSkinToggle"><span>Skin</span><span id="skinCurrentLabel">Left Retro &#9662;</span></div>
+        <div class="sub-menu" id="skinSubmenu">
+          <div class="sub-opt active" data-skin="left_retro">Left Retro (Biru Kiri)</div>
+          <div class="sub-opt" data-skin="classic_mint">Classic Mint (Hijau/Ungu)</div>
+          <div class="sub-opt" data-skin="mint_dark">Dark Slate</div>
+          <div class="sub-opt" id="optSaveAsSkin">Save As Skin (.json)</div>
+          <div class="sub-opt" id="optLoadSkinFile">Load Skin (.json)</div>
         </div>
         <div class="menu-opt" id="optAlbumArt">Album Art</div>
         <div class="menu-opt" id="optLyric">Lyrick</div>
@@ -705,12 +745,14 @@
 
   <input type="file" id="fileInput" accept="audio/*" multiple style="display:none" />
   <input type="file" id="artInput" accept="image/*" style="display:none" />
+  <input type="file" id="skinInput" accept=".json,application/json" style="display:none" />
   <audio id="audioEl" crossorigin="anonymous"></audio>
 
   <script>
     const audioEl = document.getElementById("audioEl");
     const fileInput = document.getElementById("fileInput");
     const artInput = document.getElementById("artInput");
+    const skinInput = document.getElementById("skinInput");
 
     const tvCountdown = document.getElementById("tvCountdown");
     const tvArtist = document.getElementById("tvArtist");
@@ -736,7 +778,9 @@
     const btnMenu = document.getElementById("btnMenu");
     const menuPopup = document.getElementById("menuPopup");
     const eqSubmenu = document.getElementById("eqSubmenu");
+    const skinSubmenu = document.getElementById("skinSubmenu");
     const eqCurrentLabel = document.getElementById("eqCurrentLabel");
+    const skinCurrentLabel = document.getElementById("skinCurrentLabel");
 
     const btnTimer = document.getElementById("btnTimer");
     const timerPopup = document.getElementById("timerPopup");
@@ -760,17 +804,12 @@
     let baseVolume = 1.0;
     let isBoost500 = false;
     let currentEq = "Flat";
+    let currentSkin = "left_retro";
 
     let timerInterval = null;
     let timerRemainingSec = 0;
 
-    let audioCtx = null;
-    let bassFilter = null;
-    let midFilter = null;
-    let trebleFilter = null;
-    let gainNode = null;
-    let analyser = null;
-    let dataArray = null;
+    let audioCtx = null, bassFilter = null, midFilter = null, trebleFilter = null, gainNode = null, analyser = null, dataArray = null;
 
     const EQ_PRESETS = {
       "Flat":          { bass: 0,  mid: 0,  treble: 0 },
@@ -784,35 +823,88 @@
       "Reggae":        { bass: 10, mid: -1, treble: 2 }
     };
 
+    const SKIN_NAMES = {
+      "left_retro": "Left Retro",
+      "classic_mint": "Classic Mint",
+      "mint_dark": "Dark Slate",
+      "custom": "Custom Skin"
+    };
+
+    function applySkin(skinId, customVars = null) {
+      currentSkin = skinId;
+      document.body.setAttribute("data-skin", skinId);
+      const root = document.documentElement;
+      const varNames = ["--shell-bg","--topbar-bg","--panel-bg","--sub-bg","--scope-bg","--border","--text","--muted","--accent","--thumb-bg","--popup-bg"];
+      if (customVars) {
+        varNames.forEach(k => {
+          if (customVars[k]) root.style.setProperty(k, customVars[k]);
+        });
+      } else {
+        varNames.forEach(k => root.style.removeProperty(k));
+      }
+      skinCurrentLabel.textContent = (SKIN_NAMES[skinId] || skinId) + " \u25BE";
+      skinSubmenu.querySelectorAll(".sub-opt[data-skin]").forEach(el => {
+        el.classList.toggle("active", el.dataset.skin === skinId);
+      });
+    }
+
+    function saveAsSkin() {
+      const style = getComputedStyle(document.body);
+      const keys = ["--shell-bg","--topbar-bg","--panel-bg","--sub-bg","--scope-bg","--border","--text","--muted","--accent","--thumb-bg","--popup-bg"];
+      const vars = {};
+      keys.forEach(k => vars[k] = style.getPropertyValue(k).trim());
+      const payload = {
+        name: "LCG_Custom_Skin",
+        skin_id: currentSkin,
+        eq: currentEq,
+        vars
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `LCG_Skin_${currentSkin}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("optSaveAsSkin").addEventListener("click", () => {
+      saveAsSkin();
+      menuPopup.classList.remove("open");
+    });
+    document.getElementById("optLoadSkinFile").addEventListener("click", () => {
+      skinInput.click();
+      menuPopup.classList.remove("open");
+    });
+    skinInput.addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          applySkin("custom", data.vars || null);
+          if (data.eq && EQ_PRESETS[data.eq]) {
+            currentEq = data.eq;
+            applyEq();
+          }
+        } catch (_) {}
+      };
+      reader.readAsText(f);
+    });
+
     function ensureAudioGraph() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const source = audioCtx.createMediaElementSource(audioEl);
-
-        bassFilter = audioCtx.createBiquadFilter();
-        bassFilter.type = "lowshelf";
-        bassFilter.frequency.value = 180;
-
-        midFilter = audioCtx.createBiquadFilter();
-        midFilter.type = "peaking";
-        midFilter.frequency.value = 1000;
-        midFilter.Q.value = 1.0;
-
-        trebleFilter = audioCtx.createBiquadFilter();
-        trebleFilter.type = "highshelf";
-        trebleFilter.frequency.value = 3200;
-
+        bassFilter = audioCtx.createBiquadFilter(); bassFilter.type = "lowshelf"; bassFilter.frequency.value = 180;
+        midFilter = audioCtx.createBiquadFilter(); midFilter.type = "peaking"; midFilter.frequency.value = 1000; midFilter.Q.value = 1.0;
+        trebleFilter = audioCtx.createBiquadFilter(); trebleFilter.type = "highshelf"; trebleFilter.frequency.value = 3200;
         gainNode = audioCtx.createGain();
-        analyser = audioCtx.createAnalyser();
-        analyser.fftSize = 256;
+        analyser = audioCtx.createAnalyser(); analyser.fftSize = 256;
         dataArray = new Uint8Array(analyser.frequencyBinCount);
-
-        source.connect(bassFilter);
-        bassFilter.connect(midFilter);
-        midFilter.connect(trebleFilter);
-        trebleFilter.connect(gainNode);
-        gainNode.connect(analyser);
-        analyser.connect(audioCtx.destination);
+        source.connect(bassFilter); bassFilter.connect(midFilter); midFilter.connect(trebleFilter);
+        trebleFilter.connect(gainNode); gainNode.connect(analyser); analyser.connect(audioCtx.destination);
       }
       if (audioCtx.state === "suspended") audioCtx.resume();
       applyEq();
@@ -827,7 +919,7 @@
       eqCurrentLabel.textContent = currentEq + " \u25BE";
       const ext = currentIndex >= 0 ? tracks[currentIndex].ext : "MP3";
       tvFormatInfo.textContent = `${ext} / EQ: ${currentEq}`;
-      document.querySelectorAll(".eq-opt").forEach(el => {
+      eqSubmenu.querySelectorAll(".sub-opt").forEach(el => {
         el.classList.toggle("active", el.dataset.eq === currentEq);
       });
     }
@@ -852,7 +944,6 @@
       tvVolPercent.classList.toggle("boost-on", isBoost500);
       btnBooster.classList.toggle("boost-active", isBoost500);
       tvBoostTag.textContent = isBoost500 ? "BOOST 500%" : "NORMAL";
-      tvBoostTag.classList.toggle("active", isBoost500);
       optToggleBoost.textContent = "Booster 500%: " + (isBoost500 ? "ON" : "OFF");
 
       const segs = vuBars.querySelectorAll(".vu-seg");
@@ -868,18 +959,24 @@
       });
     }
 
+    function notifyPywebviewList(expanded) {
+      try {
+        if (window.pywebview && window.pywebview.api && window.pywebview.api.set_list_mode) {
+          window.pywebview.api.set_list_mode(expanded);
+        }
+      } catch (_) {}
+    }
+
     function toggleDrawer(name) {
       Object.entries(drawers).forEach(([key, el]) => {
         if (key === name) el.classList.toggle("open");
         else el.classList.remove("open");
       });
+      notifyPywebviewList(drawers.list.classList.contains("open"));
     }
 
     function setSleepTimer(minutes) {
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
+      if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
       timerRemainingSec = minutes * 60;
       if (minutes <= 0) {
         tvTimerBadge.textContent = "OFF";
@@ -892,12 +989,9 @@
         timerRemainingSec -= 1;
         updateTimerBadge();
         if (timerRemainingSec <= 0) {
-          clearInterval(timerInterval);
-          timerInterval = null;
-          audioEl.pause();
-          btnPlayPause.textContent = "\u25B7";
-          btnTimer.classList.remove("active");
-          tvTimerBadge.textContent = "PAUSED";
+          clearInterval(timerInterval); timerInterval = null;
+          audioEl.pause(); btnPlayPause.textContent = "\u25B7";
+          btnTimer.classList.remove("active"); tvTimerBadge.textContent = "PAUSED";
         }
       }, 1000);
     }
@@ -915,8 +1009,7 @@
     });
     timerPopup.querySelectorAll(".menu-opt").forEach(opt => {
       opt.addEventListener("click", () => {
-        const mins = parseInt(opt.dataset.mins, 10);
-        setSleepTimer(mins);
+        setSleepTimer(parseInt(opt.dataset.mins, 10));
         timerPopup.classList.remove("open");
       });
     });
@@ -941,13 +1034,10 @@
                 : view.getUint32(offset+4, false);
               if (frameSize <= 0 || offset + 10 + frameSize > limit) break;
               if (frameId === "APIC") {
-                let p = offset + 10;
-                const end = p + frameSize;
-                const encoding = view.getUint8(p++);
+                let p = offset + 10; const end = p + frameSize; const encoding = view.getUint8(p++);
                 let mime = "";
                 while (p < end && view.getUint8(p) !== 0) mime += String.fromCharCode(view.getUint8(p++));
-                p++;
-                p++;
+                p++; p++;
                 if (encoding === 1 || encoding === 2) {
                   while (p + 1 < end && !(view.getUint8(p) === 0 && view.getUint8(p+1) === 0)) p += 2;
                   p += 2;
@@ -973,19 +1063,11 @@
 
     function updateCoverArt(coverUrl) {
       if (coverUrl) {
-        coverImg.src = coverUrl;
-        coverImg.style.display = "block";
-        coverFallback.style.display = "none";
-        albumArtLarge.src = coverUrl;
-        albumArtLarge.style.display = "block";
-        albumArtEmpty.style.display = "none";
+        coverImg.src = coverUrl; coverImg.style.display = "block"; coverFallback.style.display = "none";
+        albumArtLarge.src = coverUrl; albumArtLarge.style.display = "block"; albumArtEmpty.style.display = "none";
       } else {
-        coverImg.removeAttribute("src");
-        coverImg.style.display = "none";
-        coverFallback.style.display = "inline";
-        albumArtLarge.removeAttribute("src");
-        albumArtLarge.style.display = "none";
-        albumArtEmpty.style.display = "block";
+        coverImg.removeAttribute("src"); coverImg.style.display = "none"; coverFallback.style.display = "inline";
+        albumArtLarge.removeAttribute("src"); albumArtLarge.style.display = "none"; albumArtEmpty.style.display = "block";
       }
     }
 
@@ -1039,11 +1121,7 @@
     }
 
     function updateNextInfo() {
-      if (tracks.length === 0) {
-        tvTrackCounter.textContent = "Track: 0/0";
-        tvNextTrack.textContent = "-";
-        return;
-      }
+      if (tracks.length === 0) { tvTrackCounter.textContent = "Track: 0/0"; tvNextTrack.textContent = "-"; return; }
       tvTrackCounter.textContent = `Track: ${currentIndex + 1}/${tracks.length}`;
       const next = tracks[(currentIndex + 1) % tracks.length];
       tvNextTrack.textContent = `${next.title} / ${next.artist}`;
@@ -1053,40 +1131,22 @@
       if (tracks.length === 0) return;
       if (fromEnded && repeatMode === 2) { playIndex(currentIndex); return; }
       if (isShuffle && tracks.length > 1) {
-        let next;
-        do { next = Math.floor(Math.random() * tracks.length); } while (next === currentIndex);
-        playIndex(next);
-        return;
+        let next; do { next = Math.floor(Math.random() * tracks.length); } while (next === currentIndex);
+        playIndex(next); return;
       }
-      if (fromEnded && repeatMode === 0 && currentIndex === tracks.length - 1) {
-        btnPlayPause.textContent = "\u25B7";
-        return;
-      }
+      if (fromEnded && repeatMode === 0 && currentIndex === tracks.length - 1) { btnPlayPause.textContent = "\u25B7"; return; }
       playIndex(currentIndex + 1);
     }
 
-    function playPrev() {
-      if (tracks.length === 0) return;
-      playIndex(currentIndex - 1);
-    }
+    function playPrev() { if (tracks.length > 0) playIndex(currentIndex - 1); }
 
     function formatCountdown(remSec) {
       const s = Math.max(0, Math.floor(remSec));
       return `-${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`;
     }
 
-    btnBooster.addEventListener("click", () => {
-      isBoost500 = !isBoost500;
-      ensureAudioGraph();
-      applyVolume();
-    });
-    optToggleBoost.addEventListener("click", () => {
-      isBoost500 = !isBoost500;
-      ensureAudioGraph();
-      applyVolume();
-      menuPopup.classList.remove("open");
-    });
-
+    btnBooster.addEventListener("click", () => { isBoost500 = !isBoost500; ensureAudioGraph(); applyVolume(); });
+    optToggleBoost.addEventListener("click", () => { isBoost500 = !isBoost500; ensureAudioGraph(); applyVolume(); menuPopup.classList.remove("open"); });
     vuBars.addEventListener("click", (e) => {
       const rect = vuBars.getBoundingClientRect();
       baseVolume = Math.max(0, Math.min(1, 1 - (e.clientY - rect.top) / rect.height));
@@ -1101,11 +1161,7 @@
     });
     btnPrevBottom.addEventListener("click", playPrev);
     btnNextBottom.addEventListener("click", () => playNext(false));
-
-    btnShuffle.addEventListener("click", () => {
-      isShuffle = !isShuffle;
-      btnShuffle.classList.toggle("active", isShuffle);
-    });
+    btnShuffle.addEventListener("click", () => { isShuffle = !isShuffle; btnShuffle.classList.toggle("active", isShuffle); });
     btnRepeat.addEventListener("click", () => {
       repeatMode = (repeatMode + 1) % 3;
       btnRepeat.classList.toggle("active", repeatMode !== 0);
@@ -1113,84 +1169,48 @@
     });
 
     document.getElementById("btnToggleList").addEventListener("click", () => toggleDrawer("list"));
-
-    btnMenu.addEventListener("click", (e) => {
-      e.stopPropagation();
-      menuPopup.classList.toggle("open");
-      timerPopup.classList.remove("open");
-    });
-    document.addEventListener("click", () => {
-      menuPopup.classList.remove("open");
-      timerPopup.classList.remove("open");
-    });
+    btnMenu.addEventListener("click", (e) => { e.stopPropagation(); menuPopup.classList.toggle("open"); timerPopup.classList.remove("open"); });
+    document.addEventListener("click", () => { menuPopup.classList.remove("open"); timerPopup.classList.remove("open"); });
     menuPopup.addEventListener("click", (e) => e.stopPropagation());
 
-    document.getElementById("optOpenFiles").addEventListener("click", () => {
-      menuPopup.classList.remove("open");
-      fileInput.click();
+    document.getElementById("optOpenFiles").addEventListener("click", () => { menuPopup.classList.remove("open"); fileInput.click(); });
+    document.getElementById("optEqToggle").addEventListener("click", () => { eqSubmenu.classList.toggle("open"); });
+    eqSubmenu.querySelectorAll(".sub-opt").forEach(opt => {
+      opt.addEventListener("click", () => { currentEq = opt.dataset.eq; ensureAudioGraph(); applyEq(); });
     });
-    document.getElementById("optEqToggle").addEventListener("click", () => {
-      eqSubmenu.classList.toggle("open");
-    });
-    document.querySelectorAll(".eq-opt").forEach(opt => {
-      opt.addEventListener("click", () => {
-        currentEq = opt.dataset.eq;
-        ensureAudioGraph();
-        applyEq();
-      });
+    document.getElementById("optSkinToggle").addEventListener("click", () => { skinSubmenu.classList.toggle("open"); });
+    skinSubmenu.querySelectorAll(".sub-opt[data-skin]").forEach(opt => {
+      opt.addEventListener("click", () => { applySkin(opt.dataset.skin); });
     });
 
-    document.getElementById("optAlbumArt").addEventListener("click", () => {
-      menuPopup.classList.remove("open");
-      toggleDrawer("art");
-    });
-    document.getElementById("optLyric").addEventListener("click", () => {
-      menuPopup.classList.remove("open");
-      toggleDrawer("lyric");
-    });
-    document.getElementById("optTool").addEventListener("click", () => {
-      menuPopup.classList.remove("open");
-      toggleDrawer("tool");
-    });
+    document.getElementById("optAlbumArt").addEventListener("click", () => { menuPopup.classList.remove("open"); toggleDrawer("art"); });
+    document.getElementById("optLyric").addEventListener("click", () => { menuPopup.classList.remove("open"); toggleDrawer("lyric"); });
+    document.getElementById("optTool").addEventListener("click", () => { menuPopup.classList.remove("open"); toggleDrawer("tool"); });
 
     document.getElementById("btnLoadExternalArt").addEventListener("click", () => artInput.click());
     artInput.addEventListener("change", (e) => {
-      const f = e.target.files[0];
-      if (!f) return;
+      const f = e.target.files[0]; if (!f) return;
       const url = URL.createObjectURL(f);
       if (currentIndex >= 0) tracks[currentIndex].coverUrl = url;
       updateCoverArt(url);
     });
-
     document.getElementById("btnSaveLyric").addEventListener("click", () => {
-      if (currentIndex >= 0) {
-        tracks[currentIndex].lyric = document.getElementById("lyricInput").value;
-      }
+      if (currentIndex >= 0) tracks[currentIndex].lyric = document.getElementById("lyricInput").value;
     });
-
     document.getElementById("toolSpeedNormal").addEventListener("click", () => { audioEl.playbackRate = 1.0; });
     document.getElementById("toolSpeedFast").addEventListener("click", () => { audioEl.playbackRate = 1.25; });
     document.getElementById("toolMuteToggle").addEventListener("click", () => { audioEl.muted = !audioEl.muted; });
     document.getElementById("toolResetAll").addEventListener("click", () => {
-      currentEq = "Flat";
-      isBoost500 = false;
-      audioEl.playbackRate = 1.0;
-      audioEl.muted = false;
-      ensureAudioGraph();
-      applyEq();
-      applyVolume();
+      currentEq = "Flat"; isBoost500 = false; audioEl.playbackRate = 1.0; audioEl.muted = false;
+      ensureAudioGraph(); applyEq(); applyVolume();
     });
-
     document.getElementById("btnExit").addEventListener("click", () => {
       audioEl.pause();
       document.getElementById("mainContent").style.display = "none";
       document.getElementById("exitBanner").style.display = "block";
     });
 
-    fileInput.addEventListener("change", (e) => {
-      if (e.target.files.length > 0) loadFiles(e.target.files);
-    });
-
+    fileInput.addEventListener("change", (e) => { if (e.target.files.length > 0) loadFiles(e.target.files); });
     audioEl.addEventListener("timeupdate", () => {
       if (!isNaN(audioEl.duration) && audioEl.duration > 0) {
         seekBar.value = (audioEl.currentTime / audioEl.duration) * 100;
@@ -1198,16 +1218,14 @@
       }
     });
     seekBar.addEventListener("input", () => {
-      if (!isNaN(audioEl.duration) && audioEl.duration > 0) {
-        audioEl.currentTime = (seekBar.value / 100) * audioEl.duration;
-      }
+      if (!isNaN(audioEl.duration) && audioEl.duration > 0) audioEl.currentTime = (seekBar.value / 100) * audioEl.duration;
     });
     audioEl.addEventListener("ended", () => playNext(true));
 
     function drawWaveform() {
       requestAnimationFrame(drawWaveform);
       const w = canvas.width, h = canvas.height;
-      ctx.fillStyle = "#494e66";
+      ctx.fillStyle = getComputedStyle(document.body).getPropertyValue("--scope-bg").trim() || "#494e66";
       ctx.fillRect(0, 0, w, h);
       ctx.lineWidth = 2;
       ctx.strokeStyle = isBoost500 ? "#60a5fa" : "#ffffff";
@@ -1222,12 +1240,12 @@
           x += slice;
         }
       } else {
-        ctx.moveTo(0, h / 2);
-        ctx.lineTo(w, h / 2);
+        ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2);
       }
       ctx.stroke();
     }
 
+    applySkin("left_retro");
     applyEq();
     applyVolume();
     drawWaveform();
