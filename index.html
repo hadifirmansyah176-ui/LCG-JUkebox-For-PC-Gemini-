@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v5</title>
+  <title>LCG Jukebox PC v6</title>
   <style>
     * {
       box-sizing: border-box;
@@ -378,6 +378,15 @@
       overflow-y: auto;
     }
     .drawer-panel.open { display: block; }
+
+    /* Saat tombol List ditekan: memanjang ke bawah ukuran 10cm x 15cm */
+    #drawerPlaylist.open {
+      width: 10cm;
+      height: 15cm;
+      max-width: 100%;
+      max-height: 15cm;
+      margin: 0 auto;
+    }
 
     .drawer-title {
       font-size: 13px;
