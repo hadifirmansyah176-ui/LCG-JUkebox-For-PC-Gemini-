@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v10</title>
+  <title>LCG Jukebox PC v11</title>
   <style>
     :root {
       --shell-bg: #d9f5ce;
@@ -57,33 +57,31 @@
 
     html, body {
       width: 100%;
+      height: 100%;
       background: var(--shell-bg);
-      overflow-x: hidden;
+      overflow: hidden;
     }
 
-    /* Ukuran 9cm, tinggi mengikuti isi (tanpa sisa ruang kosong di bawah) */
     .app-shell {
-      width: 9cm;
-      min-height: 0;
-      max-width: 100vw;
+      width: 100%;
+      height: 100%;
       background: var(--shell-bg);
       border: none;
       border-radius: 0;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      margin: 0 auto;
     }
 
     .top-bar {
       background: var(--topbar-bg);
-      border-bottom: none;
       padding: 6px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 6px;
       position: relative;
+      flex-shrink: 0;
     }
 
     .timer-btn {
@@ -143,17 +141,39 @@
       background: var(--popup-bg);
       border-radius: 7px;
       box-shadow: 0 8px 20px rgba(0,0,0,0.25);
-      min-width: 165px;
+      min-width: 185px;
       z-index: 30;
       overflow: hidden;
     }
     .timer-popup.open { display: block; }
+
+    .custom-timer-box {
+      display: none;
+      padding: 8px;
+      background: var(--panel-bg);
+      gap: 6px;
+      align-items: center;
+    }
+    .custom-timer-box.open { display: flex; }
+    .custom-timer-box input {
+      width: 72px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: none;
+      background: var(--sub-bg);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: bold;
+      user-select: text;
+    }
 
     .content {
       padding: 8px;
       display: flex;
       flex-direction: column;
       gap: 7px;
+      flex: 1;
+      min-height: 0;
     }
 
     .panel {
@@ -161,6 +181,7 @@
       border: none;
       border-radius: 10px;
       padding: 8px 9px;
+      flex-shrink: 0;
     }
 
     .top-row {
@@ -171,7 +192,6 @@
 
     .countdown-box {
       background: var(--sub-bg);
-      border: none;
       border-radius: 6px;
       padding: 5px 7px;
       font-size: 17px;
@@ -184,8 +204,6 @@
     .cover-frame {
       width: 64px;
       height: 64px;
-      background: transparent;
-      padding: 0;
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -217,7 +235,6 @@
       flex: 1;
       height: 62px;
       background: var(--scope-bg);
-      border: none;
       border-radius: 6px;
       overflow: hidden;
     }
@@ -268,7 +285,6 @@
       width: 88px;
       flex-shrink: 0;
       background: var(--sub-bg);
-      border: none;
       border-radius: 7px;
       padding: 5px 6px;
       display: flex;
@@ -345,7 +361,6 @@
     .seek-wrap {
       margin-top: 8px;
       background: var(--sub-bg);
-      border: none;
       border-radius: 6px;
       padding: 3px 6px;
       display: flex;
@@ -407,14 +422,12 @@
     .drawer-panel {
       display: none;
       padding: 8px;
-      max-height: 190px;
       overflow-y: auto;
     }
-    .drawer-panel.open { display: block; }
-
-    #drawerPlaylist.open {
-      height: 165px;
-      max-height: 165px;
+    .drawer-panel.open {
+      display: block;
+      flex: 1;
+      min-height: 0;
     }
 
     .drawer-title {
@@ -444,7 +457,6 @@
       width: 100%;
       max-height: 135px;
       object-fit: contain;
-      background: transparent;
       border-radius: 5px;
       display: none;
     }
@@ -480,12 +492,12 @@
 
     .bottom-bar {
       background: var(--topbar-bg);
-      border-top: none;
       display: flex;
       align-items: center;
       justify-content: space-between;
       padding: 6px 8px;
       position: relative;
+      flex-shrink: 0;
     }
 
     .soft-btn {
@@ -587,6 +599,11 @@
         <div class="menu-opt" data-mins="15">15 Menit</div>
         <div class="menu-opt" data-mins="20">20 Menit</div>
         <div class="menu-opt" data-mins="30">30 Menit</div>
+        <div class="menu-opt" id="optCustomTimer">Isi Sendiri (Menit)</div>
+        <div class="custom-timer-box" id="customTimerBox">
+          <input type="number" id="customTimerInput" min="1" max="999" value="5" />
+          <button class="top-btn-list" id="btnApplyCustomTimer">Set</button>
+        </div>
         <div class="menu-opt" data-mins="0">Matikan Timer</div>
       </div>
 
@@ -771,6 +788,8 @@
     const btnTimer = document.getElementById("btnTimer");
     const timerPopup = document.getElementById("timerPopup");
     const tvTimerBadge = document.getElementById("tvTimerBadge");
+    const customTimerBox = document.getElementById("customTimerBox");
+    const customTimerInput = document.getElementById("customTimerInput");
 
     const vuBars = document.getElementById("vuBars");
     const canvas = document.getElementById("waveformCanvas");
@@ -831,22 +850,37 @@
       skinSubmenu.querySelectorAll(".sub-opt[data-skin]").forEach(el => { el.classList.toggle("active", el.dataset.skin === skinId); });
     }
 
-    function saveAsSkin() {
+    async function saveAsSkin() {
       const style = getComputedStyle(document.body);
       const keys = ["--shell-bg","--topbar-bg","--panel-bg","--sub-bg","--scope-bg","--border","--text","--muted","--accent","--thumb-bg","--popup-bg"];
       const vars = {};
       keys.forEach(k => vars[k] = style.getPropertyValue(k).trim());
       const payload = { name: "LCG_Custom_Skin", skin_id: currentSkin, eq: currentEq, vars };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const jsonText = JSON.stringify(payload, null, 2);
+      const filename = `LCG_Skin_${currentSkin}.json`;
+
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_skin_file) {
+        try {
+          const res = await window.pywebview.api.save_skin_file(filename, jsonText);
+          if (res && res.ok) return;
+        } catch (_) {}
+      }
+
+      const blob = new Blob([jsonText], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `LCG_Skin_${currentSkin}.json`;
+      a.download = filename;
+      document.body.appendChild(a);
       a.click();
-      URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    document.getElementById("optSaveAsSkin").addEventListener("click", () => { saveAsSkin(); menuPopup.classList.remove("open"); });
+    document.getElementById("optSaveAsSkin").addEventListener("click", async () => {
+      menuPopup.classList.remove("open");
+      await saveAsSkin();
+    });
     document.getElementById("optLoadSkinFile").addEventListener("click", () => { skinInput.click(); menuPopup.classList.remove("open"); });
     skinInput.addEventListener("change", (e) => {
       const f = e.target.files[0]; if (!f) return;
@@ -939,8 +973,8 @@
 
     function setSleepTimer(minutes) {
       if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
-      timerRemainingSec = minutes * 60;
-      if (minutes <= 0) { tvTimerBadge.textContent = "OFF"; btnTimer.classList.remove("active"); return; }
+      timerRemainingSec = Math.max(0, Math.floor(minutes * 60));
+      if (timerRemainingSec <= 0) { tvTimerBadge.textContent = "OFF"; btnTimer.classList.remove("active"); return; }
       btnTimer.classList.add("active");
       updateTimerBadge();
       timerInterval = setInterval(() => {
@@ -961,7 +995,26 @@
     }
 
     btnTimer.addEventListener("click", (e) => { e.stopPropagation(); timerPopup.classList.toggle("open"); menuPopup.classList.remove("open"); });
-    timerPopup.querySelectorAll(".menu-opt").forEach(opt => { opt.addEventListener("click", () => { setSleepTimer(parseInt(opt.dataset.mins, 10)); timerPopup.classList.remove("open"); }); });
+    timerPopup.addEventListener("click", (e) => e.stopPropagation());
+    timerPopup.querySelectorAll(".menu-opt[data-mins]").forEach(opt => {
+      opt.addEventListener("click", () => {
+        setSleepTimer(parseInt(opt.dataset.mins, 10));
+        timerPopup.classList.remove("open");
+        customTimerBox.classList.remove("open");
+      });
+    });
+    document.getElementById("optCustomTimer").addEventListener("click", () => {
+      customTimerBox.classList.toggle("open");
+      customTimerInput.focus();
+    });
+    document.getElementById("btnApplyCustomTimer").addEventListener("click", () => {
+      const mins = parseFloat(customTimerInput.value);
+      if (!isNaN(mins) && mins > 0) {
+        setSleepTimer(mins);
+        timerPopup.classList.remove("open");
+        customTimerBox.classList.remove("open");
+      }
+    });
 
     function extractMp3Cover(file) {
       return new Promise((resolve) => {
