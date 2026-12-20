@@ -1,6 +1,6 @@
-LCG Jukebox PC v14 (GitHub Actions EXE)
+LCG Jukebox PC v15 (GitHub Actions EXE)
 =======================================
 
-Pembaruan v14:
-1. Garis miring pada volume bar diselaraskan dengan tepi kiri blok bar (clip-path polygon + .vol-wedge-edge tanpa garis SVG bertabrakan).
-2. Pop-up konfirmasi & progress "Mencari lagu..." saat Cari Semua Lagu / Cari Folder sudah terpasang di app_launcher.py dengan tombol Batal dan batas aman 3000 lagu.
+Pembaruan v15:
+1. Menambahkan header CORS (Access-Control-Allow-Origin: *) pada respons 206, 200, dan 404 di LocalAudioHandler (app_launcher.py).
+2. Menghapus atribut crossorigin="anonymous" dari <audio id="audioEl"> dan membungkus ensureAudioGraph() dengan try/catch + fallback volume langsung agar audio hasil import/scan tetap bersuara.

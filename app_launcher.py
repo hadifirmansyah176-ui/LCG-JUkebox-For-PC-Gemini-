@@ -22,12 +22,14 @@ class LocalAudioHandler(BaseHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         if parsed.path != "/audio":
             self.send_response(404)
+            self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             return
         qs = urllib.parse.parse_qs(parsed.query)
         file_path = qs.get("path", [""])[0]
         if not file_path or not os.path.isfile(file_path):
             self.send_response(404)
+            self.send_header("Access-Control-Allow-Origin", "*")
             self.end_headers()
             return
         ext = os.path.splitext(file_path)[1].lower()
@@ -54,6 +56,7 @@ class LocalAudioHandler(BaseHTTPRequestHandler):
                 self.send_response(206)
                 self.send_header("Content-Type", mime)
                 self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Access-Control-Allow-Origin", "*")
                 self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
                 self.send_header("Content-Length", str(length))
                 self.end_headers()
@@ -66,6 +69,7 @@ class LocalAudioHandler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", mime)
         self.send_header("Accept-Ranges", "bytes")
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.send_header("Content-Length", str(file_size))
         self.end_headers()
         with open(file_path, "rb") as f:
