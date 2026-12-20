@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v4</title>
+  <title>LCG Jukebox PC v5</title>
   <style>
     * {
       box-sizing: border-box;
@@ -551,16 +551,16 @@
   <div class="app-shell" id="appShell">
     <div class="top-bar">
       <button class="timer-btn" id="btnTimer" title="Sleep Timer (Pause Otomatis)">
-        <img id="timerImg" src="" alt="Timer" />
+        <img id="timerImg" src="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='36' r='23' fill='%23d8e8f8' stroke='%2318324a' stroke-width='4'/%3E%3Ccircle cx='32' cy='36' r='17' fill='none' stroke='%23f59e0b' stroke-width='4'/%3E%3Crect x='27' y='4' width='10' height='7' rx='2' fill='%23dc2626' stroke='%2318324a' stroke-width='2'/%3E%3Cline x1='32' y1='36' x2='43' y2='23' stroke='%23dc2626' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='36' r='4' fill='%2318324a'/%3E%3C/svg%3E" alt="Timer" />
         <span id="tvTimerBadge">OFF</span>
       </button>
 
       <div class="timer-popup" id="timerPopup">
-        <div class="menu-opt" data-mins="10">⏱ 10 Menit</div>
-        <div class="menu-opt" data-mins="15">⏱ 15 Menit</div>
-        <div class="menu-opt" data-mins="20">⏱ 20 Menit</div>
-        <div class="menu-opt" data-mins="30">⏱ 30 Menit</div>
-        <div class="menu-opt" data-mins="0">✖ Matikan Timer</div>
+        <div class="menu-opt" data-mins="10">10 Menit</div>
+        <div class="menu-opt" data-mins="15">15 Menit</div>
+        <div class="menu-opt" data-mins="20">20 Menit</div>
+        <div class="menu-opt" data-mins="30">30 Menit</div>
+        <div class="menu-opt" data-mins="0">Matikan Timer</div>
       </div>
 
       <span class="top-title">LCG Jukebox</span>
@@ -574,7 +574,7 @@
           <div class="cover-frame">
             <div class="cover-inner">
               <img id="coverImg" alt="Cover" />
-              <span id="coverFallback">♪</span>
+              <span id="coverFallback">&#9834;</span>
             </div>
           </div>
           <div class="scope-box">
@@ -593,7 +593,7 @@
                 <span>Title:</span>
                 <span id="tvFormatInfo">MP3 / EQ: Flat</span>
               </div>
-              <div class="field-value" id="tvTitle">Klik Menu → Buka Lagu</div>
+              <div class="field-value" id="tvTitle">Klik Menu &rarr; Buka Lagu</div>
             </div>
           </div>
 
@@ -621,8 +621,8 @@
           <span class="next-label">Next:</span>
           <span class="track-counter" id="tvTrackCounter">Track: 0/0</span>
           <div class="icon-btns">
-            <button class="mini-btn" id="btnShuffle" title="Acak (Shuffle)">🎲</button>
-            <button class="mini-btn active" id="btnRepeat" title="Ulang (Repeat)">↻</button>
+            <button class="mini-btn" id="btnShuffle" title="Acak (Shuffle)">&#127922;</button>
+            <button class="mini-btn active" id="btnRepeat" title="Ulang (Repeat)">&#8635;</button>
           </div>
         </div>
         <div class="next-title" id="tvNextTrack">-</div>
@@ -653,7 +653,7 @@
           <button class="tool-btn" id="toolSpeedNormal">Kecepatan 1.0x</button>
           <button class="tool-btn" id="toolSpeedFast">Kecepatan 1.25x</button>
           <button class="tool-btn" id="toolMuteToggle">Mute / Unmute</button>
-          <button class="tool-btn" id="toolResetAll">Reset EQ & Boost</button>
+          <button class="tool-btn" id="toolResetAll">Reset EQ &amp; Boost</button>
         </div>
       </div>
     </div>
@@ -665,8 +665,8 @@
 
     <div class="bottom-bar">
       <div class="menu-popup" id="menuPopup">
-        <div class="menu-opt" id="optOpenFiles">📂 Buka File Audio...</div>
-        <div class="menu-opt" id="optEqToggle"><span>🎚 Equalizer</span><span id="eqCurrentLabel">Flat ▾</span></div>
+        <div class="menu-opt" id="optOpenFiles">Buka File Audio...</div>
+        <div class="menu-opt" id="optEqToggle"><span>Equalizer</span><span id="eqCurrentLabel">Flat &#9662;</span></div>
         <div class="eq-submenu" id="eqSubmenu">
           <div class="eq-opt active" data-eq="Flat">Flat</div>
           <div class="eq-opt" data-eq="Bass + Treble">Bass + Treble</div>
@@ -678,17 +678,17 @@
           <div class="eq-opt" data-eq="Club">Club</div>
           <div class="eq-opt" data-eq="Reggae">Reggae</div>
         </div>
-        <div class="menu-opt" id="optAlbumArt">🖼 Album Art</div>
-        <div class="menu-opt" id="optLyric">📝 Lyrick</div>
-        <div class="menu-opt" id="optTool">🛠 Tool</div>
-        <div class="menu-opt" id="optToggleBoost">⚡ Booster 500%: OFF</div>
+        <div class="menu-opt" id="optAlbumArt">Album Art</div>
+        <div class="menu-opt" id="optLyric">Lyrick</div>
+        <div class="menu-opt" id="optTool">Tool</div>
+        <div class="menu-opt" id="optToggleBoost">Booster 500%: OFF</div>
       </div>
 
       <button class="soft-btn" id="btnMenu">Menu</button>
       <div class="transport-group">
-        <button class="transport-btn" id="btnPrevBottom" title="Sebelumnya">⏮</button>
-        <button class="transport-btn play-soft-btn" id="btnPlayPause" title="Play / Pause">▷</button>
-        <button class="transport-btn" id="btnNextBottom" title="Selanjutnya">⏭</button>
+        <button class="transport-btn" id="btnPrevBottom" title="Sebelumnya">&#9198;</button>
+        <button class="transport-btn play-soft-btn" id="btnPlayPause" title="Play / Pause">&#9655;</button>
+        <button class="transport-btn" id="btnNextBottom" title="Selanjutnya">&#9197;</button>
       </div>
       <button class="soft-btn" id="btnExit">Exit</button>
     </div>
@@ -815,7 +815,7 @@
       if (bassFilter) bassFilter.gain.value = p.bass;
       if (midFilter) midFilter.gain.value = p.mid;
       if (trebleFilter) trebleFilter.gain.value = p.treble;
-      eqCurrentLabel.textContent = currentEq + " ▾";
+      eqCurrentLabel.textContent = currentEq + " \u25BE";
       const ext = currentIndex >= 0 ? tracks[currentIndex].ext : "MP3";
       tvFormatInfo.textContent = `${ext} / EQ: ${currentEq}`;
       document.querySelectorAll(".eq-opt").forEach(el => {
@@ -844,7 +844,7 @@
       btnBooster.classList.toggle("boost-active", isBoost500);
       tvBoostTag.textContent = isBoost500 ? "BOOST 500%" : "NORMAL";
       tvBoostTag.classList.toggle("active", isBoost500);
-      optToggleBoost.textContent = "⚡ Booster 500%: " + (isBoost500 ? "ON" : "OFF");
+      optToggleBoost.textContent = "Booster 500%: " + (isBoost500 ? "ON" : "OFF");
 
       const segs = vuBars.querySelectorAll(".vu-seg");
       const activeCount = Math.round(baseVolume * totalBars);
@@ -886,7 +886,7 @@
           clearInterval(timerInterval);
           timerInterval = null;
           audioEl.pause();
-          btnPlayPause.textContent = "▷";
+          btnPlayPause.textContent = "\u25B7";
           btnTimer.classList.remove("active");
           tvTimerBadge.textContent = "PAUSED";
         }
@@ -1024,7 +1024,7 @@
       updateCoverArt(track.coverUrl);
       document.getElementById("lyricInput").value = track.lyric || "";
       ensureAudioGraph();
-      audioEl.play().then(() => { btnPlayPause.textContent = "❚❚"; }).catch(() => {});
+      audioEl.play().then(() => { btnPlayPause.textContent = "\u275A\u275A"; }).catch(() => {});
       renderPlaylist();
       updateNextInfo();
     }
@@ -1050,7 +1050,7 @@
         return;
       }
       if (fromEnded && repeatMode === 0 && currentIndex === tracks.length - 1) {
-        btnPlayPause.textContent = "▷";
+        btnPlayPause.textContent = "\u25B7";
         return;
       }
       playIndex(currentIndex + 1);
@@ -1087,8 +1087,8 @@
     btnPlayPause.addEventListener("click", () => {
       if (tracks.length === 0) { fileInput.click(); return; }
       ensureAudioGraph();
-      if (audioEl.paused) { audioEl.play(); btnPlayPause.textContent = "❚❚"; }
-      else { audioEl.pause(); btnPlayPause.textContent = "▷"; }
+      if (audioEl.paused) { audioEl.play(); btnPlayPause.textContent = "\u275A\u275A"; }
+      else { audioEl.pause(); btnPlayPause.textContent = "\u25B7"; }
     });
     btnPrevBottom.addEventListener("click", playPrev);
     btnNextBottom.addEventListener("click", () => playNext(false));
@@ -1100,7 +1100,7 @@
     btnRepeat.addEventListener("click", () => {
       repeatMode = (repeatMode + 1) % 3;
       btnRepeat.classList.toggle("active", repeatMode !== 0);
-      btnRepeat.textContent = repeatMode === 2 ? "↻1" : "↻";
+      btnRepeat.textContent = repeatMode === 2 ? "\u21BB1" : "\u21BB";
     });
 
     document.getElementById("btnToggleList").addEventListener("click", () => toggleDrawer("list"));
