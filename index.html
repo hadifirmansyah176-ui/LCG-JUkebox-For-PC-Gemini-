@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v13</title>
+  <title>LCG Jukebox PC v14</title>
   <style>
     :root {
       --shell-bg: #d9f5ce;
@@ -281,7 +281,7 @@
       padding-bottom: 2px;
     }
 
-    /* === Volume Bar Gaya Wedge (garis sejajar tepi kiri bar, boost hanya ubah speaker) === */
+    /* === Volume Bar Wedge: garis miring tepat di tepi kiri blok bar, tanpa garis ganda === */
     .vol-panel {
       position: relative;
       width: 82px;
@@ -301,13 +301,15 @@
       display: flex;
       flex-direction: column-reverse;
       gap: 2px;
-      clip-path: polygon(36% 0%, 100% 0%, 100% 100%, 88% 100%);
+      clip-path: polygon(38% 0%, 100% 0%, 100% 100%, 86% 100%);
       pointer-events: none;
     }
 
-    .vol-wedge-line {
+    .vol-wedge-edge {
       position: absolute;
       inset: 4px;
+      background: #464b75;
+      clip-path: polygon(36.4% 0%, 38.4% 0%, 88% 100%, 86% 100%);
       pointer-events: none;
     }
 
@@ -666,10 +668,8 @@
           </div>
 
           <div class="vol-panel" id="vuBars" title="Klik/geser area bar untuk atur volume; klik speaker untuk Booster 500%">
+            <div class="vol-wedge-edge"></div>
             <div class="vol-wedge-bars" id="volWedgeBars"></div>
-            <svg class="vol-wedge-line" viewBox="0 0 100 100" preserveAspectRatio="none">
-              <line x1="36" y1="0" x2="88" y2="100" stroke="#4d517a" stroke-width="1.6" />
-            </svg>
             <div class="vol-left">
               <div class="vol-num" id="tvVolPercent">100</div>
               <button class="speaker-btn" id="btnBooster" title="Klik untuk Booster Suara 500%">

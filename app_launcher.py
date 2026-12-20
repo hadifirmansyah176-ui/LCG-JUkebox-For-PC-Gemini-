@@ -3,6 +3,7 @@ import os
 import string
 import sys
 import threading
+import tkinter as tk
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import webview
@@ -81,25 +82,139 @@ def start_audio_server():
     t.start()
     return port
 
-def collect_audio_from_dir(root_dir, port, max_files=2000):
-    results = []
-    skip_names = {"windows", "program files", "program files (x86)", "programdata", "$recycle.bin", "system volume information", "appdata"}
-    for current_root, dirs, files in os.walk(root_dir, topdown=True):
-        dirs[:] = [d for d in dirs if d.lower() not in skip_names and not d.startswith(".")]
-        for fname in files:
-            ext = os.path.splitext(fname)[1].lower()
-            if ext in AUDIO_EXTS:
-                full = os.path.join(current_root, fname)
-                url = f"http://127.0.0.1:{port}/audio?path={urllib.parse.quote(full)}"
-                results.append({"name": fname, "path": full, "url": url, "ext": ext.lstrip(".").upper()})
-                if len(results) >= max_files:
-                    return results
-    return results
+def scan_with_progress_dialog(roots, port, icon_path=None, max_files=3000):
+    state = {"cancelled": False, "tracks": [], "done": False}
+    root = tk.Tk()
+    root.title("Mencari lagu...")
+    root.geometry("420x155")
+    root.resizable(False, False)
+    root.configure(bg="#b8bff0")
+    try:
+        root.attributes("-topmost", True)
+    except Exception:
+        pass
+    if icon_path and os.path.exists(icon_path):
+        try:
+            root.iconbitmap(icon_path)
+        except Exception:
+            pass
+
+    lbl_count = tk.Label(
+        root, text="Ditemukan: 0 lagu", bg="#b8bff0", fg="#0f172a",
+        font=("Trebuchet MS", 13, "bold")
+    )
+    lbl_count.pack(pady=(16, 6))
+
+    lbl_path = tk.Label(
+        root, text="Memulai pemindaian...", bg="#b8bff0", fg="#1e293b",
+        font=("Trebuchet MS", 9), wraplength=390
+    )
+    lbl_path.pack(pady=(0, 12))
+
+    def on_cancel():
+        state["cancelled"] = True
+        btn_cancel.config(state="disabled", text="Membatalkan...")
+
+    btn_cancel = tk.Button(
+        root, text="Batal", bg="#dc2626", fg="#ffffff",
+        font=("Trebuchet MS", 10, "bold"), relief="flat", padx=18, pady=4,
+        command=on_cancel
+    )
+    btn_cancel.pack()
+
+    skip_names = {
+        "windows", "program files", "program files (x86)", "programdata",
+        "$recycle.bin", "system volume information", "appdata"
+    }
+
+    def worker():
+        seen = set()
+        for r in roots:
+            if state["cancelled"] or len(state["tracks"]) >= max_files:
+                break
+            for current_root, dirs, files in os.walk(r, topdown=True):
+                if state["cancelled"]:
+                    break
+                dirs[:] = [d for d in dirs if d.lower() not in skip_names and not d.startswith(".")]
+                state["current_path"] = current_root
+                for fname in files:
+                    if state["cancelled"]:
+                        break
+                    ext = os.path.splitext(fname)[1].lower()
+                    if ext in AUDIO_EXTS:
+                        full = os.path.join(current_root, fname)
+                        if full not in seen:
+                            seen.add(full)
+                            url = f"http://127.0.0.1:{port}/audio?path={urllib.parse.quote(full)}"
+                            state["tracks"].append({
+                                "name": fname, "path": full, "url": url,
+                                "ext": ext.lstrip(".").upper()
+                            })
+                            if len(state["tracks"]) >= max_files:
+                                break
+        state["done"] = True
+
+    t = threading.Thread(target=worker, daemon=True)
+    t.start()
+
+    def poll():
+        cnt = len(state["tracks"])
+        cur = state.get("current_path", "")
+        if len(cur) > 56:
+            cur = "..." + cur[-53:]
+        lbl_count.config(text=f"Ditemukan: {cnt} lagu")
+        lbl_path.config(text=cur)
+        if state["done"] or state["cancelled"]:
+            root.destroy()
+        else:
+            root.after(120, poll)
+
+    root.after(100, poll)
+    root.mainloop()
+    return state["tracks"], state["cancelled"]
+
+def ask_yes_no_dialog(title, message, icon_path=None):
+    root = tk.Tk()
+    root.title(title)
+    root.geometry("430x135")
+    root.resizable(False, False)
+    root.configure(bg="#ffffff")
+    try:
+        root.attributes("-topmost", True)
+    except Exception:
+        pass
+    if icon_path and os.path.exists(icon_path):
+        try:
+            root.iconbitmap(icon_path)
+        except Exception:
+            pass
+    answer = {"yes": False}
+    tk.Label(
+        root, text=message, bg="#ffffff", fg="#0f172a",
+        font=("Trebuchet MS", 10), justify="left", wraplength=390
+    ).pack(padx=16, pady=(18, 12), anchor="w")
+
+    bar = tk.Frame(root, bg="#f1f5f9")
+    bar.pack(side="bottom", fill="x", padx=0, pady=0)
+
+    def on_yes():
+        answer["yes"] = True
+        root.destroy()
+
+    def on_no():
+        answer["yes"] = False
+        root.destroy()
+
+    tk.Button(bar, text="No", width=10, command=on_no).pack(side="right", padx=(6, 12), pady=8)
+    tk.Button(bar, text="Yes", width=10, command=on_yes).pack(side="right", padx=0, pady=8)
+    root.mainloop()
+    return answer["yes"]
 
 class Api:
     def __init__(self, win, port):
         self._win = win
         self._port = port
+        self._icon_path = resource_path("icon.ico")
 
     def set_list_mode(self, expanded):
         if expanded:
@@ -135,13 +250,20 @@ class Api:
             if not dlg:
                 return {"ok": False, "tracks": []}
             folder = dlg[0] if isinstance(dlg, (list, tuple)) else dlg
-            tracks = collect_audio_from_dir(folder, self._port, max_files=2000)
-            return {"ok": True, "folder": folder, "tracks": tracks}
+            tracks, cancelled = scan_with_progress_dialog([folder], self._port, self._icon_path, max_files=3000)
+            return {"ok": True, "folder": folder, "tracks": tracks, "cancelled": cancelled}
         except Exception as e:
             return {"ok": False, "reason": str(e), "tracks": []}
 
     def scan_device_audio(self):
         try:
+            ok = ask_yes_no_dialog(
+                "Cari semua lagu",
+                "Cari semua file MP3/audio di seluruh drive komputer ini?\nProses bisa memakan waktu beberapa menit.",
+                self._icon_path
+            )
+            if not ok:
+                return {"ok": False, "cancelled": True, "tracks": []}
             roots = []
             if os.name == "nt":
                 for letter in string.ascii_uppercase:
@@ -150,17 +272,8 @@ class Api:
                         roots.append(drive)
             else:
                 roots.append(os.path.expanduser("~"))
-            all_tracks = []
-            seen = set()
-            for r in roots:
-                found = collect_audio_from_dir(r, self._port, max_files=2000 - len(all_tracks))
-                for t in found:
-                    if t["path"] not in seen:
-                        seen.add(t["path"])
-                        all_tracks.append(t)
-                if len(all_tracks) >= 2000:
-                    break
-            return {"ok": True, "tracks": all_tracks}
+            tracks, cancelled = scan_with_progress_dialog(roots, self._port, self._icon_path, max_files=3000)
+            return {"ok": True, "tracks": tracks, "cancelled": cancelled}
         except Exception as e:
             return {"ok": False, "reason": str(e), "tracks": []}
 
