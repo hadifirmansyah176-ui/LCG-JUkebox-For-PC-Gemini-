@@ -12,13 +12,13 @@ class Api:
 
     def set_list_mode(self, expanded):
         if expanded:
-            self._win.resize(565, 560)
+            self._win.resize(375, 760)
         else:
-            self._win.resize(565, 340)
+            self._win.resize(375, 565)
 
 if __name__ == "__main__":
     html_file = resource_path("index.html")
-    win = webview.create_window("LCG Jukebox", html_file, width=565, height=340, resizable=True)
+    win = webview.create_window("LCG Jukebox", html_file, width=375, height=565, resizable=True)
     api = Api(win)
     win.expose(api.set_list_mode)
     webview.start()
