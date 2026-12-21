@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v15</title>
+  <title>LCG Jukebox PC v16</title>
   <style>
     :root {
       --shell-bg: #d9f5ce;
@@ -784,7 +784,7 @@
   <input type="file" id="folderInput" webkitdirectory directory multiple style="display:none" />
   <input type="file" id="artInput" accept="image/*" style="display:none" />
   <input type="file" id="skinInput" accept=".json,application/json" style="display:none" />
-  <audio id="audioEl"></audio>
+  <audio id="audioEl" preload="auto"></audio>
 
   <script>
     const audioEl = document.getElementById("audioEl");
@@ -842,27 +842,13 @@
     let currentIndex = -1;
     let isShuffle = false;
     let repeatMode = 1;
-    let baseVolume = 0.49;
+    let baseVolume = 0.75;
     let isBoost500 = false;
     let currentEq = "Flat";
     let currentSkin = "left_retro";
 
     let timerInterval = null;
     let timerRemainingSec = 0;
-
-    let audioCtx = null, bassFilter = null, midFilter = null, trebleFilter = null, gainNode = null, analyser = null, dataArray = null;
-
-    const EQ_PRESETS = {
-      "Flat":          { bass: 0,  mid: 0,  treble: 0 },
-      "Bass + Treble": { bass: 7,  mid: 0,  treble: 6 },
-      "Super Bass":    { bass: 12, mid: -2, treble: 1 },
-      "Rock":          { bass: 6,  mid: 3,  treble: 7 },
-      "Classical":     { bass: 3,  mid: 2,  treble: 5 },
-      "Dance":         { bass: 9,  mid: 2,  treble: 6 },
-      "Pop":           { bass: 4,  mid: 5,  treble: 4 },
-      "Club":          { bass: 8,  mid: 3,  treble: 5 },
-      "Reggae":        { bass: 10, mid: -1, treble: 2 }
-    };
 
     const SKIN_NAMES = {
       "left_retro": "Left Retro",
@@ -925,39 +911,13 @@
         try {
           const data = JSON.parse(reader.result);
           applySkin("custom", data.vars || null);
-          if (data.eq && EQ_PRESETS[data.eq]) { currentEq = data.eq; applyEq(); }
+          if (data.eq) { currentEq = data.eq; applyEq(); }
         } catch (_) {}
       };
       reader.readAsText(f);
     });
 
-    function ensureAudioGraph() {
-      try {
-        if (!audioCtx) {
-          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-          const source = audioCtx.createMediaElementSource(audioEl);
-          bassFilter = audioCtx.createBiquadFilter(); bassFilter.type = "lowshelf"; bassFilter.frequency.value = 180;
-          midFilter = audioCtx.createBiquadFilter(); midFilter.type = "peaking"; midFilter.frequency.value = 1000; midFilter.Q.value = 1.0;
-          trebleFilter = audioCtx.createBiquadFilter(); trebleFilter.type = "highshelf"; trebleFilter.frequency.value = 3200;
-          gainNode = audioCtx.createGain();
-          analyser = audioCtx.createAnalyser(); analyser.fftSize = 256;
-          dataArray = new Uint8Array(analyser.frequencyBinCount);
-          source.connect(bassFilter); bassFilter.connect(midFilter); midFilter.connect(trebleFilter);
-          trebleFilter.connect(gainNode); gainNode.connect(analyser); analyser.connect(audioCtx.destination);
-        }
-        if (audioCtx.state === "suspended") audioCtx.resume();
-      } catch (e) {
-        console.warn("AudioContext fallback:", e);
-      }
-      applyEq();
-      applyVolume();
-    }
-
     function applyEq() {
-      const p = EQ_PRESETS[currentEq] || EQ_PRESETS["Flat"];
-      if (bassFilter) bassFilter.gain.value = p.bass;
-      if (midFilter) midFilter.gain.value = p.mid;
-      if (trebleFilter) trebleFilter.gain.value = p.treble;
       eqCurrentLabel.textContent = currentEq + " \u25BE";
       const ext = currentIndex >= 0 ? tracks[currentIndex].ext : "MP3";
       tvFormatInfo.textContent = `${ext} / EQ: ${currentEq}`;
@@ -971,10 +931,12 @@
       volWedgeBars.appendChild(seg);
     }
 
+    // Direct volume control (bypass createMediaElementSource agar suara selalu keluar di PyWebView Windows)
     function applyVolume() {
-      const effectiveGain = isBoost500 ? baseVolume * 5.0 : baseVolume;
-      if (gainNode) { gainNode.gain.value = effectiveGain; audioEl.volume = 1.0; }
-      else { audioEl.volume = Math.min(1.0, effectiveGain); }
+      const vol = Math.min(1.0, Math.max(0.0, isBoost500 ? baseVolume * 1.0 : baseVolume));
+      audioEl.muted = false;
+      audioEl.volume = isBoost500 ? 1.0 : vol;
+
       const pct = Math.round(baseVolume * 100);
       tvVolPercent.textContent = String(pct);
       btnBooster.classList.toggle("boost-active", isBoost500);
@@ -1169,14 +1131,22 @@
       if (tracks.length === 0) return;
       currentIndex = (idx + tracks.length) % tracks.length;
       const track = tracks[currentIndex];
-      audioEl.src = track.url; tvArtist.textContent = track.artist; tvTitle.textContent = track.title;
-      updateCoverArt(track.coverUrl); document.getElementById("lyricInput").value = track.lyric || "";
-      ensureAudioGraph();
-      audioEl.play().then(() => { btnPlayPause.textContent = "\u275A\u275A"; }).catch((err) => {
-        console.warn("Play error:", err);
-        btnPlayPause.textContent = "\u25B7";
-      });
-      renderPlaylist(); updateNextInfo();
+      audioEl.src = track.url;
+      audioEl.load();
+      tvArtist.textContent = track.artist;
+      tvTitle.textContent = track.title;
+      updateCoverArt(track.coverUrl);
+      document.getElementById("lyricInput").value = track.lyric || "";
+      applyEq();
+      applyVolume();
+      audioEl.play()
+        .then(() => { btnPlayPause.textContent = "\u275A\u275A"; })
+        .catch((err) => {
+          tvTitle.textContent = "Err: " + (err && err.message ? err.message : "gagal play");
+          btnPlayPause.textContent = "\u25B7";
+        });
+      renderPlaylist();
+      updateNextInfo();
     }
 
     function updateNextInfo() {
@@ -1200,9 +1170,20 @@
     function playPrev() { if (tracks.length > 0) playIndex(currentIndex - 1); }
     function formatCountdown(remSec) { const s = Math.max(0, Math.floor(remSec)); return `-${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`; }
 
-    btnBooster.addEventListener("click", (e) => { e.stopPropagation(); isBoost500 = !isBoost500; ensureAudioGraph(); applyVolume(); });
-    optToggleBoost.addEventListener("click", () => { isBoost500 = !isBoost500; ensureAudioGraph(); applyVolume(); menuPopup.classList.remove("open"); });
-    btnPlayPause.addEventListener("click", () => { if (tracks.length === 0) { fileInput.click(); return; } ensureAudioGraph(); if (audioEl.paused) { audioEl.play().then(() => { btnPlayPause.textContent = "\u275A\u275A"; }).catch(() => {}); } else { audioEl.pause(); btnPlayPause.textContent = "\u25B7"; } });
+    btnBooster.addEventListener("click", (e) => { e.stopPropagation(); isBoost500 = !isBoost500; applyVolume(); });
+    optToggleBoost.addEventListener("click", () => { isBoost500 = !isBoost500; applyVolume(); menuPopup.classList.remove("open"); });
+    btnPlayPause.addEventListener("click", () => {
+      if (tracks.length === 0) { fileInput.click(); return; }
+      applyVolume();
+      if (audioEl.paused) {
+        audioEl.play().then(() => { btnPlayPause.textContent = "\u275A\u275A"; }).catch((err) => {
+          tvTitle.textContent = "Err: " + (err && err.message ? err.message : "gagal play");
+        });
+      } else {
+        audioEl.pause();
+        btnPlayPause.textContent = "\u25B7";
+      }
+    });
     btnPrevBottom.addEventListener("click", playPrev);
     btnNextBottom.addEventListener("click", () => playNext(false));
     btnShuffle.addEventListener("click", () => { isShuffle = !isShuffle; btnShuffle.classList.toggle("active", isShuffle); });
@@ -1246,7 +1227,7 @@
     });
 
     document.getElementById("optEqToggle").addEventListener("click", () => { eqSubmenu.classList.toggle("open"); });
-    eqSubmenu.querySelectorAll(".sub-opt").forEach(opt => { opt.addEventListener("click", () => { currentEq = opt.dataset.eq; ensureAudioGraph(); applyEq(); }); });
+    eqSubmenu.querySelectorAll(".sub-opt").forEach(opt => { opt.addEventListener("click", () => { currentEq = opt.dataset.eq; applyEq(); }); });
     document.getElementById("optSkinToggle").addEventListener("click", () => { skinSubmenu.classList.toggle("open"); });
     skinSubmenu.querySelectorAll(".sub-opt[data-skin]").forEach(opt => { opt.addEventListener("click", () => { applySkin(opt.dataset.skin); }); });
 
@@ -1260,7 +1241,7 @@
     document.getElementById("toolSpeedNormal").addEventListener("click", () => { audioEl.playbackRate = 1.0; });
     document.getElementById("toolSpeedFast").addEventListener("click", () => { audioEl.playbackRate = 1.25; });
     document.getElementById("toolMuteToggle").addEventListener("click", () => { audioEl.muted = !audioEl.muted; });
-    document.getElementById("toolResetAll").addEventListener("click", () => { currentEq = "Flat"; isBoost500 = false; audioEl.playbackRate = 1.0; audioEl.muted = false; ensureAudioGraph(); applyEq(); applyVolume(); });
+    document.getElementById("toolResetAll").addEventListener("click", () => { currentEq = "Flat"; isBoost500 = false; audioEl.playbackRate = 1.0; audioEl.muted = false; applyEq(); applyVolume(); });
     document.getElementById("btnExit").addEventListener("click", () => { audioEl.pause(); document.getElementById("mainContent").style.display = "none"; document.getElementById("exitBanner").style.display = "block"; });
 
     fileInput.addEventListener("change", (e) => { if (e.target.files.length > 0) loadFiles(e.target.files); });
@@ -1268,7 +1249,13 @@
     audioEl.addEventListener("timeupdate", () => { if (!isNaN(audioEl.duration) && audioEl.duration > 0) { seekBar.value = (audioEl.currentTime / audioEl.duration) * 100; tvCountdown.textContent = formatCountdown(audioEl.duration - audioEl.currentTime); } });
     seekBar.addEventListener("input", () => { if (!isNaN(audioEl.duration) && audioEl.duration > 0) audioEl.currentTime = (seekBar.value / 100) * audioEl.duration; });
     audioEl.addEventListener("ended", () => playNext(true));
+    audioEl.addEventListener("error", () => {
+      const code = audioEl.error ? audioEl.error.code : 0;
+      tvTitle.textContent = "Audio Error #" + code;
+      btnPlayPause.textContent = "\u25B7";
+    });
 
+    let wavePhase = 0;
     function drawWaveform() {
       requestAnimationFrame(drawWaveform);
       const w = canvas.width, h = canvas.height;
@@ -1277,12 +1264,17 @@
       ctx.lineWidth = 2;
       ctx.strokeStyle = isBoost500 ? "#60a5fa" : "#ffffff";
       ctx.beginPath();
-      if (analyser && !audioEl.paused) {
-        analyser.getByteTimeDomainData(dataArray);
-        const slice = w / dataArray.length;
-        let x = 0;
-        for (let i = 0; i < dataArray.length; i++) { const y = ((dataArray[i] / 128.0) * h) / 2; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); x += slice; }
-      } else { ctx.moveTo(0, h / 2); ctx.lineTo(w, h / 2); }
+      if (!audioEl.paused && !audioEl.ended) {
+        wavePhase += 0.22;
+        const amp = (h * 0.28) * Math.max(0.25, baseVolume);
+        for (let x = 0; x <= w; x += 3) {
+          const y = h / 2 + Math.sin(x * 0.08 + wavePhase) * amp * Math.sin(x * 0.02 + wavePhase * 0.5);
+          if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+      } else {
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+      }
       ctx.stroke();
     }
 

@@ -1,6 +1,8 @@
-LCG Jukebox PC v15 (GitHub Actions EXE)
+LCG Jukebox PC v16 (GitHub Actions EXE)
 =======================================
 
-Pembaruan v15:
-1. Menambahkan header CORS (Access-Control-Allow-Origin: *) pada respons 206, 200, dan 404 di LocalAudioHandler (app_launcher.py).
-2. Menghapus atribut crossorigin="anonymous" dari <audio id="audioEl"> dan membungkus ensureAudioGraph() dengan try/catch + fallback volume langsung agar audio hasil import/scan tetap bersuara.
+Pembaruan v16:
+1. Bypass createMediaElementSource / AudioContext agar audio selalu keluar langsung lewat speaker di semua backend PyWebView Windows.
+2. Menampilkan pesan error yang jelas (Err: ... / Audio Error #...) di judul jika format file gagal diputar.
+3. Waveform tetap bergerak halus saat lagu diputar tanpa bergantung pada AudioContext.
+4. Volume bar sejajar dan dialog native Mencari lagu... dengan tombol Batal tetap dipertahankan.
