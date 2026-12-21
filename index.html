@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v19</title>
+  <title>LCG Jukebox PC v20</title>
   <style>
     :root {
       --shell-bg: #d9f5ce;
@@ -186,7 +186,7 @@
 
     .top-row {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 7px;
     }
 
@@ -203,10 +203,10 @@
       flex-shrink: 0;
     }
 
-    /* Kotak merah & kuning: Album Art diperbesar (84x84) */
+    /* 2. Garis merah & kuning: Album Art diperbesar & dimunculkan gambar bila ada */
     .cover-frame {
-      width: 84px;
-      height: 84px;
+      width: 92px;
+      height: 92px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -221,7 +221,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 30px;
+      font-size: 32px;
       font-weight: bold;
       color: var(--text);
       overflow: hidden;
@@ -234,10 +234,12 @@
       display: none;
     }
 
-    /* Kotak hijau: waveform/scope dikecilkan tingginya */
+    /* 1. Garis hijau: kotak waveform/scope dikecilkan */
     .scope-box {
-      flex: 1;
-      height: 46px;
+      width: 122px;
+      height: 40px;
+      flex-shrink: 0;
+      margin-left: auto;
       background: var(--scope-bg);
       border-radius: 6px;
       overflow: hidden;
@@ -633,7 +635,7 @@
             </div>
           </div>
           <div class="scope-box">
-            <canvas id="waveformCanvas" width="170" height="46"></canvas>
+            <canvas id="waveformCanvas" width="122" height="40"></canvas>
           </div>
         </div>
 
@@ -1101,7 +1103,7 @@
           } catch (_) { resolve(null); }
         };
         reader.onerror = () => resolve(null);
-        reader.readAsArrayBuffer(file.slice(0, Math.min(file.size, 4 * 1024 * 1024)));
+        reader.readAsArrayBuffer(file.slice(0, Math.min(file.size, 8 * 1024 * 1024)));
       });
     }
 

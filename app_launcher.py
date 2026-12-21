@@ -28,7 +28,7 @@ def extract_id3_cover_bytes(file_path):
                 | ((header[8] & 0x7F) << 7)
                 | (header[9] & 0x7F)
             )
-            tag_data = f.read(min(tag_size, 4 * 1024 * 1024))
+            tag_data = f.read(min(tag_size, 8 * 1024 * 1024))
         offset = 0
         limit = len(tag_data)
         while offset + 10 < limit:
@@ -119,6 +119,7 @@ class LocalAudioHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", mime or "image/jpeg")
             self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Cache-Control", "no-cache")
             self.send_header("Content-Length", str(len(img_bytes)))
             self.send_header("Connection", "close")
             self.end_headers()
