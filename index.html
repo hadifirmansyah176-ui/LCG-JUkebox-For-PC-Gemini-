@@ -1020,6 +1020,7 @@
     <div class="bottom-bar">
       <div class="menu-popup" id="menuPopup">
         <div class="menu-opt" id="optOpenFiles">Buka File Audio...</div>
+        <div class="menu-opt" id="optScanFolder">Buka Folder Audio...</div>
         <div class="menu-opt" id="optScanDevice">Cari Semua Lagu di Perangkat</div>
         <div class="menu-opt danger" id="optClearPlaylist">Hapus Daftar Lagu</div>
         <div class="menu-opt" id="optEqToggle"><span>Equalizer</span><span id="eqCurrentLabel">Flat &#9662;</span></div>
@@ -1048,6 +1049,8 @@
           <div class="sub-opt" data-skin="sony_walkman">Classic: Walkman Orange</div>
           <div class="sub-opt" data-skin="silver_cd">Classic: Silver Hi-Fi</div>
         </div>
+        <div class="menu-opt" id="optSaveAsSkin">Save As Skin...</div>
+        <div class="menu-opt" id="optLoadSkinFile">Buka File Skin...</div>
         <div class="menu-opt" id="optAlbumArt">Album Art</div>
         <div class="menu-opt" id="optLyric">Lyrick</div>
         <div class="menu-opt" id="optTool">Tool</div>
@@ -1297,7 +1300,7 @@ Abang R</div>
       if (window.pywebview && window.pywebview.api && window.pywebview.api.save_skin_file) {
         try {
           const res = await window.pywebview.api.save_skin_file(filename, jsonText);
-          if (res && res.ok) return;
+          if (res && (res.ok || res.reason === "cancelled")) return;
         } catch (_) {}
       }
 
@@ -1663,7 +1666,7 @@ Abang R</div>
       menuPopup.classList.remove("open");
     });
     btnPlayPause.addEventListener("click", () => {
-      if (tracks.length === 0) { fileInput.click(); return; }
+      if (tracks.length === 0) { openFiles(); return; }
       applyVolume();
       if (audioEl.paused) {
         audioEl.play().then(() => {
@@ -1688,7 +1691,15 @@ Abang R</div>
     document.addEventListener("click", () => { menuPopup.classList.remove("open"); timerPopup.classList.remove("open"); });
     menuPopup.addEventListener("click", (e) => e.stopPropagation());
 
-    document.getElementById("optOpenFiles").addEventListener("click", () => { menuPopup.classList.remove("open"); fileInput.click(); });
+    document.getElementById("optOpenFiles").addEventListener("click", () => { menuPopup.classList.remove("open"); openFiles(); });
+    async function openFiles() {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.open_files) {
+        const res = await window.pywebview.api.open_files();
+        if (res && res.ok && res.tracks.length > 0) addScannedTracks(res.tracks);
+      } else {
+        fileInput.click();
+      }
+    }
 
     document.getElementById("optScanFolder")?.addEventListener("click", async () => {
       menuPopup.classList.remove("open");
@@ -1913,6 +1924,7 @@ Abang R</div>
           const res = await window.pywebview.api.download_and_save_lyric(track.artist, track.title, track.path || "");
           if (res && res.ok && res.lyric) {
             track.lyric = res.lyric;
+            if (tracks[currentIndex] !== track) return;
             document.getElementById("lyricInput").value = res.lyric;
             renderLyricView(res.lyric);
             lyricStatus.textContent = "Tersimpan otomatis (" + (res.source || "online") + ")";
@@ -1947,7 +1959,7 @@ Abang R</div>
       if (window.pywebview && window.pywebview.api && window.pywebview.api.save_lyric_file) {
         const res = await window.pywebview.api.save_lyric_file(track.artist, track.title, track.path || "", text);
         renderLyricView(text);
-        lyricStatus.textContent = (res && res.ok) ? "Lirik disimpan." : "Gagal simpan lirik.";
+        lyricStatus.textContent = (res && res.ok) ? "Lirik disimpan." : "Gagal simpan lirik: " + ((res && res.reason) || "error");
       } else {
         lyricStatus.textContent = "Lirik disimpan di daftar lagu.";
       }

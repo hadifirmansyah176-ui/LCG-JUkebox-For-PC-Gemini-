@@ -363,25 +363,24 @@ def fetch_lyrics_online(artist, title):
     if clean_artist.lower() in ("unknown artist", "belum ada lagu", ""):
         clean_artist = ""
 
-    # 1. Try lrclib.net API
-    try:
-        if clean_artist and clean_title:
-            q = urllib.parse.urlencode({"artist_name": clean_artist, "track_name": clean_title})
-            url = f"https://lrclib.net/api/get?{q}"
-        else:
-            q = urllib.parse.urlencode({"q": f"{clean_artist} {clean_title}".strip()})
-            url = f"https://lrclib.net/api/search?{q}"
-        req = urllib.request.Request(url, headers={"User-Agent": "LCGJukebox/2.6"})
-        with urllib.request.urlopen(req, timeout=10) as resp:
-            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
-        if isinstance(data, list) and len(data) > 0:
-            data = data[0]
-        if isinstance(data, dict):
-            text = data.get("syncedLyrics") or data.get("plainLyrics") or ""
-            if text.strip():
-                return text.strip(), "lrclib.net"
-    except Exception:
-        pass
+    # 1. lrclib.net: pencocokan persis, lalu pencarian umum
+    urls = []
+    if clean_artist and clean_title:
+        q = urllib.parse.urlencode({"artist_name": clean_artist, "track_name": clean_title})
+        urls.append(f"https://lrclib.net/api/get?{q}")
+    q = urllib.parse.urlencode({"q": f"{clean_artist} {clean_title}".strip()})
+    urls.append(f"https://lrclib.net/api/search?{q}")
+    for url in urls:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "LCGJukebox/2.6"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            for item in (data if isinstance(data, list) else [data]):
+                text = item.get("syncedLyrics") or item.get("plainLyrics") or ""
+                if text.strip():
+                    return text.strip(), "lrclib.net"
+        except Exception:
+            pass
 
     # 2. Try api.lyrics.ovh fallback
     try:
@@ -436,6 +435,30 @@ class Api:
         except Exception as e:
             return {"ok": False, "reason": str(e)}
 
+    def open_files(self):
+        try:
+            dlg = self._win.create_file_dialog(
+                webview.OPEN_DIALOG,
+                allow_multiple=True,
+                file_types=("Audio (*.mp3;*.wav;*.ogg;*.flac;*.m4a;*.aac;*.wma;*.opus)", "All files (*.*)")
+            )
+            tracks = []
+            for full in dlg or []:
+                ext = os.path.splitext(full)[1].lower()
+                if ext not in AUDIO_EXTS:
+                    continue
+                quoted = urllib.parse.quote(full)
+                tracks.append({
+                    "name": os.path.basename(full),
+                    "path": full,
+                    "url": f"http://127.0.0.1:{self._port}/audio?path={quoted}",
+                    "coverUrl": f"http://127.0.0.1:{self._port}/cover?path={quoted}",
+                    "ext": ext.lstrip(".").upper()
+                })
+            return {"ok": True, "tracks": tracks}
+        except Exception as e:
+            return {"ok": False, "reason": str(e), "tracks": []}
+
     def scan_folder(self):
         try:
             dlg = self._win.create_file_dialog(
@@ -486,10 +509,9 @@ class Api:
     def _write_lyric_file(self, artist, title, audio_path, text):
         if audio_path and os.path.isfile(audio_path):
             base, _ = os.path.splitext(audio_path)
-            target = base + ".txt"
+            target = base + (".lrc" if os.path.isfile(base + ".lrc") else ".txt")
         else:
-            base_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
-            lyric_dir = os.path.join(base_dir, "lyrics")
+            lyric_dir = os.path.join(os.path.expanduser("~"), "Documents", "LCGJukebox_Lyrics")
             os.makedirs(lyric_dir, exist_ok=True)
             fname = sanitize_filename(f"{artist} - {title}" if artist else title) + ".txt"
             target = os.path.join(lyric_dir, fname)
@@ -576,7 +598,8 @@ class Api:
                 candidates.extend([base + ".txt", base + ".lrc"])
             base_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
             fname = sanitize_filename(f"{artist} - {title}" if artist else title)
-            candidates.append(os.path.join(base_dir, "lyrics", fname + ".txt"))
+            for d in (os.path.join(base_dir, "lyrics"), os.path.join(os.path.expanduser("~"), "Documents", "LCGJukebox_Lyrics")):
+                candidates.extend([os.path.join(d, fname + ".txt"), os.path.join(d, fname + ".lrc")])
             for p in candidates:
                 if os.path.isfile(p):
                     os.remove(p)
@@ -674,6 +697,7 @@ if __name__ == "__main__":
     api = Api(win, audio_port)
     win.expose(api.set_list_mode)
     win.expose(api.set_lyric_mode)
+    win.expose(api.open_files)
     win.expose(api.scan_folder)
     win.expose(api.scan_device_audio)
     win.expose(api.download_and_save_lyric)
