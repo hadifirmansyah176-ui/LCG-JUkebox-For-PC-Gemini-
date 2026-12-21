@@ -353,45 +353,19 @@ class Api:
 
     def save_skin_file(self, filename, content):
         try:
-            safe_name = "".join(c for c in (filename or "LCG_Skin.json") if c not in '<>:"/\\|?*').strip()
-            if not safe_name:
-                safe_name = "LCG_Skin.json"
-            if not safe_name.lower().endswith(".json"):
-                safe_name += ".json"
-
-            candidate_dirs = []
-            try:
-                exe_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
-                candidate_dirs.append(os.path.join(exe_dir, "skins"))
-            except Exception:
-                pass
-            candidate_dirs.append(os.path.join(os.path.expanduser("~"), "Documents", "LCGJukebox_Skins"))
-            candidate_dirs.append(os.path.join(os.path.expanduser("~"), "LCGJukebox_Skins"))
-
-            target = None
-            last_err = None
-            for d in candidate_dirs:
-                try:
-                    os.makedirs(d, exist_ok=True)
-                    p = os.path.join(d, safe_name)
-                    with open(p, "w", encoding="utf-8") as f:
-                        f.write(content)
-                    target = p
-                    break
-                except Exception as e:
-                    last_err = e
-
-            if not target:
-                return {"ok": False, "reason": str(last_err or "write failed")}
-
-            # Tulis juga log ringkas agar mudah dicek bila perlu
-            try:
-                log_path = os.path.join(os.path.dirname(target), "last_saved_skin.txt")
-                with open(log_path, "w", encoding="utf-8") as lf:
-                    lf.write(target + "\n")
-            except Exception:
-                pass
-
+            dlg = self._win.create_file_dialog(
+                webview.SAVE_DIALOG,
+                directory=os.path.expanduser("~"),
+                save_filename=filename,
+                file_types=("JSON Skin Files (*.json)", "All files (*.*)")
+            )
+            if not dlg:
+                return {"ok": False, "reason": "cancelled"}
+            target = dlg[0] if isinstance(dlg, (list, tuple)) else dlg
+            if not target.lower().endswith(".json"):
+                target += ".json"
+            with open(target, "w", encoding="utf-8") as f:
+                f.write(content)
             return {"ok": True, "path": target}
         except Exception as e:
             return {"ok": False, "reason": str(e)}
@@ -438,7 +412,6 @@ if __name__ == "__main__":
     win = webview.create_window("LCG Jukebox", html_file, width=375, height=565, resizable=True)
     api = Api(win, audio_port)
     win.expose(api.set_list_mode)
-    win.expose(api.save_skin_file)
     win.expose(api.scan_folder)
     win.expose(api.scan_device_audio)
     webview.start()
