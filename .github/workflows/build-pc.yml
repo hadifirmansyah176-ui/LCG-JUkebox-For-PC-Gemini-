@@ -29,16 +29,35 @@ jobs:
             python -m PyInstaller --noconfirm --onefile --windowed --name "LCGJukebox" --add-data "index.html;." app_launcher.py
           }
 
+      - name: Verify EXE built
+        run: |
+          if (-not (Test-Path "dist/LCGJukebox.exe")) {
+            Write-Error "dist/LCGJukebox.exe tidak ditemukan!"
+            exit 1
+          }
+          Get-Item "dist/LCGJukebox.exe"
+
       - name: Build Animated Installer (Inno Setup)
         run: |
-          if (Test-Path "installer.iss") {
-            iscc installer.iss
+          if (-not (Test-Path "installer.iss")) {
+            Write-Error "File installer.iss tidak ditemukan di root repositori!"
+            exit 1
           }
+          iscc installer.iss
+          if (-not (Test-Path "dist/Setup-LCGJukebox-PC.exe")) {
+            Write-Error "dist/Setup-LCGJukebox-PC.exe gagal dibuat!"
+            exit 1
+          }
+          Get-Item "dist/Setup-LCGJukebox-PC.exe"
 
-      - name: Upload EXE and Installer
+      - name: Upload Portable EXE
         uses: actions/upload-artifact@v4
         with:
           name: LCGJukebox-Windows-EXE
-          path: |
-            dist/LCGJukebox.exe
-            dist/Setup-LCGJukebox-PC.exe
+          path: dist/LCGJukebox.exe
+
+      - name: Upload Setup Installer EXE
+        uses: actions/upload-artifact@v4
+        with:
+          name: Setup-LCGJukebox-PC-Installer
+          path: dist/Setup-LCGJukebox-PC.exe
