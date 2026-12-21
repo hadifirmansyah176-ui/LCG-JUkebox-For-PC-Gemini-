@@ -16,7 +16,7 @@ UninstallDisplayIcon={app}\LCGJukebox.exe
 PrivilegesRequired=admin
 
 [Languages]
-Name: "indonesian"; MessagesFile: "compiler:Languages\Indonesian.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
 Source: "dist\LCGJukebox.exe"; DestDir: "{app}"; Flags: ignoreversion
