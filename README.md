@@ -1,7 +1,6 @@
-LCG Jukebox PC v20 (GitHub Actions EXE)
+LCG Jukebox PC v21 (GitHub Actions EXE)
 =======================================
 
-Pembaruan v20 (sesuai anotasi Capture_3.PNG):
-1. Kotak hijau (waveform/scope) dikecilkan menjadi 122x40 px.
-2. Kotak merah & kuning (Album Art) diubah ukurannya menjadi 92x92 px dan menampilkan gambar cover bila ada (ID3 APIC hingga 8MB atau cover.jpg/folder.jpg).
-3. Endpoint /cover, streaming HTTP/1.1, Booster 500%, dan Hapus Daftar Lagu tetap aktif.
+Pembaruan v21 (sesuai anotasi Capture_4.PNG):
+1. Kotak Album Art diposisikan di tengah baris atas dengan ukuran 128x112 px sesuai garis kuning.
+2. Booster 500% diperbaiki: crossOrigin="anonymous" pada <audio>, resume AudioContext saat play/playing, BiquadFilter EQ + GainNode + DynamicsCompressorNode, serta badge indikator 100%/500% dan label [BOOST 500%].
