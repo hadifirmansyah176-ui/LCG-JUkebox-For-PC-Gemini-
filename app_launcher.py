@@ -2,6 +2,7 @@ import json
 import os
 import struct
 import string
+import subprocess
 import sys
 import threading
 import tkinter as tk
@@ -567,6 +568,80 @@ class Api:
         except Exception as e:
             return {"ok": False, "reason": str(e)}
 
+
+    def delete_track_file(self, file_path):
+        try:
+            if not file_path or not os.path.isfile(file_path):
+                return {"ok": False, "reason": "File asli tidak ditemukan di disk."}
+            os.remove(file_path)
+            # Also remove matching lyric .txt/.lrc if present
+            base, _ = os.path.splitext(file_path)
+            for ext in (".txt", ".lrc"):
+                lp = base + ext
+                if os.path.isfile(lp):
+                    try:
+                        os.remove(lp)
+                    except Exception:
+                        pass
+            return {"ok": True, "path": file_path}
+        except Exception as e:
+            return {"ok": False, "reason": str(e)}
+
+    def rename_track_file(self, file_path, new_base_name):
+        try:
+            if not file_path or not os.path.isfile(file_path):
+                return {"ok": False, "reason": "File asli tidak ditemukan di disk."}
+            folder = os.path.dirname(file_path)
+            _, ext = os.path.splitext(file_path)
+            safe_base = sanitize_filename(new_base_name)
+            new_path = os.path.join(folder, safe_base + ext)
+            if os.path.abspath(new_path).lower() == os.path.abspath(file_path).lower():
+                return {"ok": True, "path": new_path, "name": safe_base + ext, "url": None, "coverUrl": None}
+            if os.path.exists(new_path):
+                return {"ok": False, "reason": "Nama file sudah ada di folder tersebut."}
+            os.rename(file_path, new_path)
+            # Rename companion lyric files if present
+            old_base, _ = os.path.splitext(file_path)
+            new_base_full = os.path.join(folder, safe_base)
+            for lext in (".txt", ".lrc"):
+                if os.path.isfile(old_base + lext):
+                    try:
+                        os.rename(old_base + lext, new_base_full + lext)
+                    except Exception:
+                        pass
+            quoted = urllib.parse.quote(new_path)
+            return {
+                "ok": True,
+                "path": new_path,
+                "name": safe_base + ext,
+                "url": f"http://127.0.0.1:{self._port}/audio?path={quoted}",
+                "coverUrl": f"http://127.0.0.1:{self._port}/cover?path={quoted}"
+            }
+        except Exception as e:
+            return {"ok": False, "reason": str(e)}
+
+    def locate_track_file(self, file_path):
+        try:
+            if not file_path:
+                return {"ok": False, "reason": "Path file tidak tersedia."}
+            norm_path = os.path.normpath(file_path)
+            if os.name == "nt":
+                if os.path.isfile(norm_path):
+                    subprocess.Popen(["explorer", "/select,", norm_path])
+                    return {"ok": True, "path": norm_path}
+                folder = os.path.dirname(norm_path)
+                if os.path.isdir(folder):
+                    subprocess.Popen(["explorer", folder])
+                    return {"ok": True, "path": folder}
+            else:
+                folder = os.path.dirname(norm_path) if os.path.isfile(norm_path) else norm_path
+                if os.path.isdir(folder):
+                    subprocess.Popen(["xdg-open", folder])
+                    return {"ok": True, "path": folder}
+            return {"ok": False, "reason": "File atau folder tidak ditemukan."}
+        except Exception as e:
+            return {"ok": False, "reason": str(e)}
+
 if __name__ == "__main__":
     audio_port = start_audio_server()
     html_file = resource_path("index.html")
@@ -581,4 +656,7 @@ if __name__ == "__main__":
     win.expose(api.load_lyric_file)
     win.expose(api.save_as_lyric_file)
     win.expose(api.delete_lyric_file)
+    win.expose(api.delete_track_file)
+    win.expose(api.rename_track_file)
+    win.expose(api.locate_track_file)
     webview.start()

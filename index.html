@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v28</title>
+  <title>LCG Jukebox PC v29</title>
   <style>
     :root {
       --shell-bg: #d9f5ce;
@@ -793,6 +793,79 @@
     .sub-opt:hover { background: var(--sub-bg); }
     .sub-opt.active { background: #2563eb; color: #ffffff; }
 
+
+    .pl-context-menu {
+      display: none;
+      position: fixed;
+      background: var(--popup-bg);
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      border-radius: 7px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
+      min-width: 235px;
+      z-index: 100;
+      overflow: hidden;
+    }
+    .pl-context-menu.open {
+      display: block;
+    }
+    .pl-ctx-opt {
+      padding: 8px 11px;
+      font-size: 12px;
+      font-weight: bold;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .pl-ctx-opt:hover {
+      background: var(--sub-bg);
+    }
+    .pl-ctx-opt.danger {
+      color: #dc2626;
+    }
+    .pl-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 120;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .pl-modal-backdrop.open {
+      display: flex;
+    }
+    .pl-modal-box {
+      width: 100%;
+      max-width: 330px;
+      background: var(--popup-bg);
+      color: var(--text);
+      border-radius: 9px;
+      padding: 12px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .pl-modal-title {
+      font-size: 13px;
+      font-weight: bold;
+    }
+    .pl-modal-input {
+      width: 100%;
+      padding: 6px 8px;
+      border-radius: 5px;
+      border: 1px solid rgba(0, 0, 0, 0.2);
+      background: var(--sub-bg);
+      color: var(--text);
+      font-size: 12px;
+      user-select: text;
+    }
+    .pl-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
     .exit-banner {
       display: none;
       text-align: center;
@@ -988,6 +1061,34 @@
         <button class="transport-btn" id="btnNextBottom" title="Selanjutnya">&#9197;</button>
       </div>
       <button class="soft-btn" id="btnExit">Exit</button>
+    </div>
+  </div>
+
+  <div class="pl-context-menu" id="plContextMenu">
+    <div class="pl-ctx-opt danger" id="ctxDeletePerm">Hapus Lagu Permanen (File Asli Ikut Terhapus)</div>
+    <div class="pl-ctx-opt" id="ctxRenameTrack">Ganti Nama Judul Lagu</div>
+    <div class="pl-ctx-opt" id="ctxLocateTrack">Cari Lokasi Lagu</div>
+  </div>
+
+  <div class="pl-modal-backdrop" id="renameModal">
+    <div class="pl-modal-box">
+      <div class="pl-modal-title">Ganti Nama Judul Lagu</div>
+      <input type="text" class="pl-modal-input" id="renameInput" placeholder="Contoh: Artis - Judul Lagu" />
+      <div class="pl-modal-actions">
+        <button class="top-btn-list" id="btnCancelRename">Batal</button>
+        <button class="top-btn-list" style="background:var(--accent); color:#fff;" id="btnConfirmRename">Simpan</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="pl-modal-backdrop" id="deleteModal">
+    <div class="pl-modal-box">
+      <div class="pl-modal-title" style="color:#dc2626;">Hapus Lagu Permanen</div>
+      <div id="deleteModalMsg" style="font-size:12px;"></div>
+      <div class="pl-modal-actions">
+        <button class="top-btn-list" id="btnCancelDelete">Batal</button>
+        <button class="top-btn-list" style="background:#dc2626; color:#fff;" id="btnConfirmDelete">Hapus Permanen</button>
+      </div>
     </div>
   </div>
 
@@ -1465,6 +1566,11 @@
         div.className = "pl-item" + (i === currentIndex ? " active" : "");
         div.textContent = `${i + 1}. ${t.artist} - ${t.title}`;
         div.onclick = () => playIndex(i);
+        div.addEventListener("contextmenu", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          openPlaylistContextMenu(i, e.clientX, e.clientY);
+        });
         drawers.list.appendChild(div);
       });
     }
@@ -1883,6 +1989,173 @@
       }
       ctx.stroke();
     }
+
+
+    const plContextMenu = document.getElementById("plContextMenu");
+    const renameModal = document.getElementById("renameModal");
+    const renameInput = document.getElementById("renameInput");
+    const deleteModal = document.getElementById("deleteModal");
+    const deleteModalMsg = document.getElementById("deleteModalMsg");
+    let ctxTargetIndex = -1;
+
+    function closePlaylistContextMenu() {
+      plContextMenu.classList.remove("open");
+    }
+
+    function openPlaylistContextMenu(idx, clientX, clientY) {
+      if (idx < 0 || idx >= tracks.length) return;
+      ctxTargetIndex = idx;
+      menuPopup.classList.remove("open");
+      timerPopup.classList.remove("open");
+      plContextMenu.classList.add("open");
+      const menuW = plContextMenu.offsetWidth || 240;
+      const menuH = plContextMenu.offsetHeight || 105;
+      const maxX = window.innerWidth - menuW - 6;
+      const maxY = window.innerHeight - menuH - 6;
+      plContextMenu.style.left = Math.max(6, Math.min(clientX, maxX)) + "px";
+      plContextMenu.style.top = Math.max(6, Math.min(clientY, maxY)) + "px";
+    }
+
+    document.addEventListener("click", () => {
+      closePlaylistContextMenu();
+    });
+    plContextMenu.addEventListener("click", (e) => e.stopPropagation());
+
+    // 1. Hapus Lagu Permanen (File Asli Ikut Terhapus)
+    document.getElementById("ctxDeletePerm").addEventListener("click", () => {
+      closePlaylistContextMenu();
+      if (ctxTargetIndex < 0 || ctxTargetIndex >= tracks.length) return;
+      const t = tracks[ctxTargetIndex];
+      deleteModalMsg.textContent = `Yakin ingin menghapus permanen "${t.artist} - ${t.title}" beserta file aslinya dari komputer?`;
+      deleteModal.classList.add("open");
+    });
+
+    document.getElementById("btnCancelDelete").addEventListener("click", () => {
+      deleteModal.classList.remove("open");
+    });
+
+    document.getElementById("btnConfirmDelete").addEventListener("click", async () => {
+      deleteModal.classList.remove("open");
+      if (ctxTargetIndex < 0 || ctxTargetIndex >= tracks.length) return;
+      const idx = ctxTargetIndex;
+      const t = tracks[idx];
+      const wasCurrent = (idx === currentIndex);
+
+      if (wasCurrent) {
+        audioEl.pause();
+        audioEl.removeAttribute("src");
+        audioEl.load();
+      }
+
+      if (t.path && window.pywebview && window.pywebview.api && window.pywebview.api.delete_track_file) {
+        try {
+          const res = await window.pywebview.api.delete_track_file(t.path);
+          if (!res || !res.ok) {
+            tvFormatInfo.textContent = "Gagal hapus file: " + ((res && res.reason) || "error");
+          }
+        } catch (err) {
+          tvFormatInfo.textContent = "Gagal hapus file.";
+        }
+      }
+
+      tracks.splice(idx, 1);
+      if (tracks.length === 0) {
+        clearPlaylist();
+        return;
+      }
+      if (wasCurrent) {
+        const nextIdx = Math.min(idx, tracks.length - 1);
+        playIndex(nextIdx);
+      } else {
+        if (idx < currentIndex) currentIndex -= 1;
+        renderPlaylist();
+        updateNextInfo();
+      }
+    });
+
+    // 2. Ganti Nama Judul Lagu
+    document.getElementById("ctxRenameTrack").addEventListener("click", () => {
+      closePlaylistContextMenu();
+      if (ctxTargetIndex < 0 || ctxTargetIndex >= tracks.length) return;
+      const t = tracks[ctxTargetIndex];
+      renameInput.value = t.artist && t.artist !== "Unknown Artist" ? `${t.artist} - ${t.title}` : t.title;
+      renameModal.classList.add("open");
+      setTimeout(() => renameInput.focus(), 30);
+    });
+
+    document.getElementById("btnCancelRename").addEventListener("click", () => {
+      renameModal.classList.remove("open");
+    });
+
+    document.getElementById("btnConfirmRename").addEventListener("click", async () => {
+      const newName = (renameInput.value || "").trim();
+      renameModal.classList.remove("open");
+      if (!newName || ctxTargetIndex < 0 || ctxTargetIndex >= tracks.length) return;
+      const idx = ctxTargetIndex;
+      const t = tracks[idx];
+      const meta = parseTrackName(newName);
+
+      if (t.path && window.pywebview && window.pywebview.api && window.pywebview.api.rename_track_file) {
+        try {
+          const res = await window.pywebview.api.rename_track_file(t.path, newName);
+          if (res && res.ok) {
+            const wasPlaying = !audioEl.paused && idx === currentIndex;
+            const prevTime = idx === currentIndex ? audioEl.currentTime : 0;
+            t.path = res.path || t.path;
+            if (res.url) t.url = res.url;
+            if (res.coverUrl) t.coverUrl = res.coverUrl;
+            t.artist = meta.artist;
+            t.title = meta.title;
+            if (idx === currentIndex) {
+              tvArtist.textContent = t.artist;
+              tvTitle.textContent = t.title;
+              if (res.url) {
+                audioEl.src = res.url;
+                audioEl.currentTime = prevTime;
+                if (wasPlaying) audioEl.play().catch(() => {});
+              }
+            }
+          } else {
+            tvFormatInfo.textContent = "Gagal ganti nama: " + ((res && res.reason) || "error");
+          }
+        } catch (err) {
+          tvFormatInfo.textContent = "Gagal ganti nama file.";
+        }
+      } else {
+        t.artist = meta.artist;
+        t.title = meta.title;
+        if (idx === currentIndex) {
+          tvArtist.textContent = t.artist;
+          tvTitle.textContent = t.title;
+        }
+      }
+      renderPlaylist();
+      updateNextInfo();
+    });
+
+    renameInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("btnConfirmRename").click();
+      if (e.key === "Escape") renameModal.classList.remove("open");
+    });
+
+    // 3. Cari Lokasi Lagu
+    document.getElementById("ctxLocateTrack").addEventListener("click", async () => {
+      closePlaylistContextMenu();
+      if (ctxTargetIndex < 0 || ctxTargetIndex >= tracks.length) return;
+      const t = tracks[ctxTargetIndex];
+      if (t.path && window.pywebview && window.pywebview.api && window.pywebview.api.locate_track_file) {
+        try {
+          const res = await window.pywebview.api.locate_track_file(t.path);
+          if (!res || !res.ok) {
+            tvFormatInfo.textContent = "Lokasi tidak ditemukan.";
+          }
+        } catch (err) {
+          tvFormatInfo.textContent = "Gagal membuka lokasi file.";
+        }
+      } else {
+        tvFormatInfo.textContent = "Path asli hanya tersedia dari hasil scan.";
+      }
+    });
 
     applySkin("left_retro");
     applyEq();

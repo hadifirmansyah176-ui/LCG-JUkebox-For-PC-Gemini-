@@ -1,11 +1,8 @@
-LCG Jukebox PC v28 (GitHub Actions EXE)
+LCG Jukebox PC v29 (GitHub Actions EXE)
 =======================================
 
-Pembaruan v28 (berdasarkan video_1.mp4):
-1. Perbaikan scroll & tampilan lirik:
-   - Menghapus transform: scale(1.01) dan scroll-behavior: smooth yang bertabrakan di WebView2 sehingga lirik tidak lagi bertumpuk atau melompat terlalu cepat.
-   - Menghitung posisi scroll relatif terhadap kotak lirik (getBoundingClientRect) agar baris aktif selalu tepat di tengah secara bersih.
-   - Merapikan baris kosong/jeda (♪) agar lebih ringkas dan tidak memakan layar.
-2. Melebarkan & meninggikan kolom lirik:
-   - Saat panel Lyrick dibuka, jendela otomatis melebar ke 450x650 px agar teks lirik pas dan tidak terpotong atau menutup layar.
-   - Kotak .lyric-view menggunakan flex: 1 dengan min-height: 185px agar mengisi penuh ruang yang tersedia.
+Pembaruan v29:
+- Menambahkan menu klik kanan (context menu) pada setiap item di daftar lagu (playlist):
+  1. Hapus Lagu Permanen (File Asli Ikut Terhapus) — dilengkapi dialog konfirmasi, menghapus lagu dari playlist sekaligus menghapus file asli (dan file lirik .txt/.lrc jika ada).
+  2. Ganti Nama Judul Lagu — mengganti judul di playlist sekaligus merename file asli di folder penyimpanan.
+  3. Cari Lokasi Lagu — membuka Windows Explorer langsung menuju dan menyorot file lagu tersebut.
