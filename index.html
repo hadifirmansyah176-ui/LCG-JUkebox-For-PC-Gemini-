@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v29</title>
+  <title>LCG Jukebox PC v30</title>
   <style>
     :root {
       --shell-bg: #d9f5ce;
@@ -1052,6 +1052,7 @@
         <div class="menu-opt" id="optLyric">Lyrick</div>
         <div class="menu-opt" id="optTool">Tool</div>
         <div class="menu-opt" id="optToggleBoost">Booster 500%: OFF</div>
+        <div class="menu-opt" id="optAbout">Tentang</div>
       </div>
 
       <button class="soft-btn" id="btnMenu">Menu</button>
@@ -1068,6 +1069,21 @@
     <div class="pl-ctx-opt danger" id="ctxDeletePerm">Hapus Lagu Permanen (File Asli Ikut Terhapus)</div>
     <div class="pl-ctx-opt" id="ctxRenameTrack">Ganti Nama Judul Lagu</div>
     <div class="pl-ctx-opt" id="ctxLocateTrack">Cari Lokasi Lagu</div>
+  </div>
+
+  <div class="pl-modal-backdrop" id="aboutModal">
+    <div class="pl-modal-box">
+      <div class="pl-modal-title">Tentang</div>
+      <div style="font-size:12px; line-height:1.55; white-space:pre-line; user-select:text;">LGC Jukebox
+
+(Aplikasi ini hanya untuk hiburan pribadi tidak dijual belikan.
+Versi saat ini : V1.0
+by.Anonim 12/2026
+Abang R</div>
+      <div class="pl-modal-actions">
+        <button class="top-btn-list" style="background:var(--accent); color:#fff;" id="btnCloseAbout">Tutup</button>
+      </div>
+    </div>
   </div>
 
   <div class="pl-modal-backdrop" id="renameModal">
@@ -2147,7 +2163,7 @@
         try {
           const res = await window.pywebview.api.locate_track_file(t.path);
           if (!res || !res.ok) {
-            tvFormatInfo.textContent = "Lokasi tidak ditemukan.";
+            tvFormatInfo.textContent = "Lokasi: " + (t.path || "tidak tersedia");
           }
         } catch (err) {
           tvFormatInfo.textContent = "Gagal membuka lokasi file.";
@@ -2155,6 +2171,19 @@
       } else {
         tvFormatInfo.textContent = "Path asli hanya tersedia dari hasil scan.";
       }
+    });
+
+
+    const aboutModal = document.getElementById("aboutModal");
+    document.getElementById("optAbout")?.addEventListener("click", () => {
+      menuPopup.classList.remove("open");
+      aboutModal.classList.add("open");
+    });
+    document.getElementById("btnCloseAbout")?.addEventListener("click", () => {
+      aboutModal.classList.remove("open");
+    });
+    aboutModal?.addEventListener("click", (e) => {
+      if (e.target === aboutModal) aboutModal.classList.remove("open");
     });
 
     applySkin("left_retro");

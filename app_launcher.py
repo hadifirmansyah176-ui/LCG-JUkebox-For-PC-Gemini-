@@ -624,14 +624,22 @@ class Api:
         try:
             if not file_path:
                 return {"ok": False, "reason": "Path file tidak tersedia."}
-            norm_path = os.path.normpath(file_path)
+            raw = urllib.parse.unquote(str(file_path)).strip()
+            if raw.startswith("file:///"):
+                raw = raw[8:]
+            norm_path = os.path.normpath(raw)
             if os.name == "nt":
                 if os.path.isfile(norm_path):
-                    subprocess.Popen(["explorer", "/select,", norm_path])
+                    # Gunakan cmd /c start explorer /select,"path" agar lebih andal di Windows 7/10/11
+                    quoted_sel = f'/select,"{norm_path}"'
+                    try:
+                        subprocess.Popen(f'explorer.exe {quoted_sel}', shell=True)
+                    except Exception:
+                        os.startfile(os.path.dirname(norm_path))
                     return {"ok": True, "path": norm_path}
-                folder = os.path.dirname(norm_path)
+                folder = norm_path if os.path.isdir(norm_path) else os.path.dirname(norm_path)
                 if os.path.isdir(folder):
-                    subprocess.Popen(["explorer", folder])
+                    os.startfile(folder)
                     return {"ok": True, "path": folder}
             else:
                 folder = os.path.dirname(norm_path) if os.path.isfile(norm_path) else norm_path
