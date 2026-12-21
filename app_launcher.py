@@ -6,6 +6,8 @@ import sys
 import threading
 import tkinter as tk
 import urllib.parse
+import urllib.request
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import webview
 
@@ -339,6 +341,63 @@ def ask_yes_no_dialog(title, message, icon_path=None):
     root.mainloop()
     return answer["yes"]
 
+
+def get_lyric_path_for_audio(audio_path):
+    if audio_path and os.path.isfile(audio_path):
+        base, _ = os.path.splitext(audio_path)
+        return base + ".txt"
+    base_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
+    lyric_dir = os.path.join(base_dir, "lyrics")
+    os.makedirs(lyric_dir, exist_ok=True)
+    return None
+
+def sanitize_filename(name):
+    return "".join(c for c in (name or "lyric") if c not in '<>:"/\\|?*').strip() or "lyric"
+
+def fetch_lyrics_online(artist, title):
+    clean_artist = (artist or "").strip()
+    clean_title = (title or "").strip()
+    # Remove bracketed YouTube tags like [Official Video], (Official Music Video), etc.
+    clean_title = re.sub(r"\[.*?\]|\(.*?\)", "", clean_title).strip()
+    if clean_artist.lower() in ("unknown artist", "belum ada lagu", ""):
+        clean_artist = ""
+
+    # 1. Try lrclib.net API
+    try:
+        if clean_artist and clean_title:
+            q = urllib.parse.urlencode({"artist_name": clean_artist, "track_name": clean_title})
+            url = f"https://lrclib.net/api/get?{q}"
+        else:
+            q = urllib.parse.urlencode({"q": f"{clean_artist} {clean_title}".strip()})
+            url = f"https://lrclib.net/api/search?{q}"
+        req = urllib.request.Request(url, headers={"User-Agent": "LCGJukebox/2.6"})
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+        if isinstance(data, list) and len(data) > 0:
+            data = data[0]
+        if isinstance(data, dict):
+            text = data.get("plainLyrics") or data.get("syncedLyrics") or ""
+            if text.strip():
+                return text.strip(), "lrclib.net"
+    except Exception:
+        pass
+
+    # 2. Try api.lyrics.ovh fallback
+    try:
+        if clean_artist and clean_title:
+            a_enc = urllib.parse.quote(clean_artist)
+            t_enc = urllib.parse.quote(clean_title)
+            url = f"https://api.lyrics.ovh/v1/{a_enc}/{t_enc}"
+            req = urllib.request.Request(url, headers={"User-Agent": "LCGJukebox/2.6"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
+            if isinstance(data, dict) and data.get("lyrics", "").strip():
+                return data["lyrics"].strip(), "lyrics.ovh"
+    except Exception:
+        pass
+
+    return "", ""
+
 class Api:
     def __init__(self, win, port):
         self._win = win
@@ -406,6 +465,73 @@ class Api:
         except Exception as e:
             return {"ok": False, "reason": str(e), "tracks": []}
 
+
+    def download_and_save_lyric(self, artist, title, audio_path=""):
+        try:
+            text, source = fetch_lyrics_online(artist, title)
+            if not text:
+                return {"ok": False, "reason": "Lirik tidak ditemukan secara online."}
+            saved_path = self._write_lyric_file(artist, title, audio_path, text)
+            return {"ok": True, "lyric": text, "source": source, "path": saved_path}
+        except Exception as e:
+            return {"ok": False, "reason": str(e)}
+
+    def _write_lyric_file(self, artist, title, audio_path, text):
+        if audio_path and os.path.isfile(audio_path):
+            base, _ = os.path.splitext(audio_path)
+            target = base + ".txt"
+        else:
+            base_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
+            lyric_dir = os.path.join(base_dir, "lyrics")
+            os.makedirs(lyric_dir, exist_ok=True)
+            fname = sanitize_filename(f"{artist} - {title}" if artist else title) + ".txt"
+            target = os.path.join(lyric_dir, fname)
+        with open(target, "w", encoding="utf-8") as f:
+            f.write(text)
+        return target
+
+    def save_lyric_file(self, artist, title, audio_path, text):
+        try:
+            target = self._write_lyric_file(artist, title, audio_path, text or "")
+            return {"ok": True, "path": target}
+        except Exception as e:
+            return {"ok": False, "reason": str(e)}
+
+    def load_lyric_file(self, artist, title, audio_path=""):
+        try:
+            candidates = []
+            if audio_path and os.path.isfile(audio_path):
+                base, _ = os.path.splitext(audio_path)
+                candidates.extend([base + ".txt", base + ".lrc"])
+            base_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
+            fname = sanitize_filename(f"{artist} - {title}" if artist else title)
+            candidates.append(os.path.join(base_dir, "lyrics", fname + ".txt"))
+            for p in candidates:
+                if os.path.isfile(p):
+                    with open(p, "r", encoding="utf-8", errors="ignore") as f:
+                        return {"ok": True, "lyric": f.read(), "path": p}
+            return {"ok": False, "lyric": ""}
+        except Exception as e:
+            return {"ok": False, "reason": str(e), "lyric": ""}
+
+    def delete_lyric_file(self, artist, title, audio_path=""):
+        try:
+            deleted = []
+            candidates = []
+            if audio_path and os.path.isfile(audio_path):
+                base, _ = os.path.splitext(audio_path)
+                candidates.extend([base + ".txt", base + ".lrc"])
+            base_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
+            fname = sanitize_filename(f"{artist} - {title}" if artist else title)
+            candidates.append(os.path.join(base_dir, "lyrics", fname + ".txt"))
+            for p in candidates:
+                if os.path.isfile(p):
+                    os.remove(p)
+                    deleted.append(p)
+            return {"ok": True, "deleted": deleted}
+        except Exception as e:
+            return {"ok": False, "reason": str(e)}
+
 if __name__ == "__main__":
     audio_port = start_audio_server()
     html_file = resource_path("index.html")
@@ -414,4 +540,8 @@ if __name__ == "__main__":
     win.expose(api.set_list_mode)
     win.expose(api.scan_folder)
     win.expose(api.scan_device_audio)
+    win.expose(api.download_and_save_lyric)
+    win.expose(api.save_lyric_file)
+    win.expose(api.load_lyric_file)
+    win.expose(api.delete_lyric_file)
     webview.start()
