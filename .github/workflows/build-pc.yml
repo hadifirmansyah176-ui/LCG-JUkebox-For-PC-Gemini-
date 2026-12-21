@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build Windows EXE & Installer
 
 on:
   push:
@@ -21,7 +21,7 @@ jobs:
       - name: Install PyInstaller and PyWebView
         run: python -m pip install --upgrade pip pyinstaller pywebview
 
-      - name: Build EXE with Camera Icon
+      - name: Build EXE with Icon
         run: |
           if (Test-Path "icon.ico") {
             python -m PyInstaller --noconfirm --onefile --windowed --name "LCGJukebox" --icon "icon.ico" --add-data "index.html;." app_launcher.py
@@ -29,8 +29,16 @@ jobs:
             python -m PyInstaller --noconfirm --onefile --windowed --name "LCGJukebox" --add-data "index.html;." app_launcher.py
           }
 
-      - name: Upload EXE
+      - name: Build Animated Installer (Inno Setup)
+        run: |
+          if (Test-Path "installer.iss") {
+            iscc installer.iss
+          }
+
+      - name: Upload EXE and Installer
         uses: actions/upload-artifact@v4
         with:
           name: LCGJukebox-Windows-EXE
-          path: dist/LCGJukebox.exe
+          path: |
+            dist/LCGJukebox.exe
+            dist/Setup-LCGJukebox-PC.exe
