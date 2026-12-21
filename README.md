@@ -1,6 +1,7 @@
-LCG Jukebox PC v21 (GitHub Actions EXE)
+LCG Jukebox PC v22 (GitHub Actions EXE)
 =======================================
 
-Pembaruan v21 (sesuai anotasi Capture_4.PNG):
-1. Kotak Album Art diposisikan di tengah baris atas dengan ukuran 128x112 px sesuai garis kuning.
-2. Booster 500% diperbaiki: crossOrigin="anonymous" pada <audio>, resume AudioContext saat play/playing, BiquadFilter EQ + GainNode + DynamicsCompressorNode, serta badge indikator 100%/500% dan label [BOOST 500%].
+Pembaruan v22:
+- Memperbaiki crash / force close saat Save As Skin (.json) dengan mengganti dialog pywebview.create_file_dialog ke tkinter.filedialog.asksaveasfilename yang lebih aman.
+- Menambahkan folder otomatis skins/ di samping EXE (dengan fallback ke folder home user) agar penyimpanan tidak gagal.
+- Menghentikan fallback <a download> saat berjalan di dalam pywebview agar WebView2 tidak memicu penutupan/error.
