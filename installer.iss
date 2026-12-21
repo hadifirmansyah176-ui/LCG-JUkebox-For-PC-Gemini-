@@ -27,44 +27,15 @@ Name: "{autodesktop}\LGC Jukebox"; Filename: "{app}\LCGJukebox.exe"; WorkingDir:
 Name: "{group}\LGC Jukebox"; Filename: "{app}\LCGJukebox.exe"; WorkingDir: "{app}"
 
 [Code]
-var
-  InstallGauge: TNewProgressBar;
-  InstallAnimTimer: LongInt;
-  AnimTick: Integer;
-
-procedure OnAnimTimer(Sender: TObject);
-begin
-  if InstallGauge <> nil then
-  begin
-    AnimTick := (AnimTick + 4) mod 101;
-    InstallGauge.Position := AnimTick;
-  end;
-end;
-
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if CurStep = ssInstall then
   begin
-    WizardForm.ProgressGauge.Visible := False;
-    InstallGauge := TNewProgressBar.Create(WizardForm);
-    InstallGauge.Parent := WizardForm.InstallingPage;
-    InstallGauge.Left := WizardForm.ProgressGauge.Left;
-    InstallGauge.Top := WizardForm.ProgressGauge.Top;
-    InstallGauge.Width := WizardForm.ProgressGauge.Width;
-    InstallGauge.Height := WizardForm.ProgressGauge.Height + 6;
-    InstallGauge.Min := 0;
-    InstallGauge.Max := 100;
-    AnimTick := 0;
-    InstallAnimTimer := SetTimer(0, 0, 60, CreateCallback(@OnAnimTimer));
+    WizardForm.ProgressGauge.Style := npbstMarquee;
   end
   else if CurStep = ssPostInstall then
   begin
-    if InstallAnimTimer <> 0 then
-    begin
-      KillTimer(0, InstallAnimTimer);
-      InstallAnimTimer := 0;
-    end;
-    if InstallGauge <> nil then
-      InstallGauge.Position := 100;
+    WizardForm.ProgressGauge.Style := npbstNormal;
+    WizardForm.ProgressGauge.Position := WizardForm.ProgressGauge.Max;
   end;
 end;
