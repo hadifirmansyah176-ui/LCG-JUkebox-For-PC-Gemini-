@@ -410,6 +410,12 @@ class Api:
         else:
             self._win.resize(375, 565)
 
+    def set_lyric_mode(self, expanded):
+        if expanded:
+            self._win.resize(450, 650)
+        else:
+            self._win.resize(375, 565)
+
     def save_skin_file(self, filename, content):
         try:
             dlg = self._win.create_file_dialog(
@@ -567,6 +573,7 @@ if __name__ == "__main__":
     win = webview.create_window("LCG Jukebox", html_file, width=375, height=565, resizable=True)
     api = Api(win, audio_port)
     win.expose(api.set_list_mode)
+    win.expose(api.set_lyric_mode)
     win.expose(api.scan_folder)
     win.expose(api.scan_device_audio)
     win.expose(api.download_and_save_lyric)

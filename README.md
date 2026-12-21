@@ -1,11 +1,11 @@
-LCG Jukebox PC v27 (GitHub Actions EXE)
+LCG Jukebox PC v28 (GitHub Actions EXE)
 =======================================
 
-Pembaruan v27:
-1. Lirik Karaoke & Auto-Scroll:
-   - Memprioritaskan lirik tersinkronisasi (LRC dengan timestamp) dari lrclib.net.
-   - Baris lirik yang sedang dinyanyikan otomatis diberi warna highlight berbeda (mengikuti warna aksen skin) dan berjalan naik ke atas secara otomatis mengikuti waktu lagu.
-   - Untuk lirik teks biasa (tanpa timestamp), scroll dan highlight tetap berjalan proporsional mengikuti durasi lagu.
-   - Tombol Edit / Lihat untuk berpindah antara tampilan karaoke dan kotak teks edit.
-2. Tombol Save As Lirik:
-   - Menyimpan lirik dengan nama file pilihan Anda ke folder lyrics/ di samping EXE (tanpa dialog tk.Tk() sehingga bebas force close).
+Pembaruan v28 (berdasarkan video_1.mp4):
+1. Perbaikan scroll & tampilan lirik:
+   - Menghapus transform: scale(1.01) dan scroll-behavior: smooth yang bertabrakan di WebView2 sehingga lirik tidak lagi bertumpuk atau melompat terlalu cepat.
+   - Menghitung posisi scroll relatif terhadap kotak lirik (getBoundingClientRect) agar baris aktif selalu tepat di tengah secara bersih.
+   - Merapikan baris kosong/jeda (♪) agar lebih ringkas dan tidak memakan layar.
+2. Melebarkan & meninggikan kolom lirik:
+   - Saat panel Lyrick dibuka, jendela otomatis melebar ke 450x650 px agar teks lirik pas dan tidak terpotong atau menutup layar.
+   - Kotak .lyric-view menggunakan flex: 1 dengan min-height: 185px agar mengisi penuh ruang yang tersedia.
