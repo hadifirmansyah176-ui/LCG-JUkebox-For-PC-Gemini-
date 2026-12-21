@@ -353,64 +353,48 @@ class Api:
 
     def save_skin_file(self, filename, content):
         try:
-            import tkinter as tk
-            from tkinter import filedialog
-
             safe_name = "".join(c for c in (filename or "LCG_Skin.json") if c not in '<>:"/\\|?*').strip()
             if not safe_name:
                 safe_name = "LCG_Skin.json"
             if not safe_name.lower().endswith(".json"):
                 safe_name += ".json"
 
-            base_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
-            skins_dir = os.path.join(base_dir, "skins")
+            candidate_dirs = []
             try:
-                os.makedirs(skins_dir, exist_ok=True)
+                exe_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
+                candidate_dirs.append(os.path.join(exe_dir, "skins"))
             except Exception:
-                skins_dir = os.path.expanduser("~")
+                pass
+            candidate_dirs.append(os.path.join(os.path.expanduser("~"), "Documents", "LCGJukebox_Skins"))
+            candidate_dirs.append(os.path.join(os.path.expanduser("~"), "LCGJukebox_Skins"))
 
-            target = ""
-            try:
-                root = tk.Tk()
-                root.withdraw()
+            target = None
+            last_err = None
+            for d in candidate_dirs:
                 try:
-                    root.attributes("-topmost", True)
-                except Exception:
-                    pass
-                selected = filedialog.asksaveasfilename(
-                    parent=root,
-                    initialdir=skins_dir,
-                    initialfile=safe_name,
-                    defaultextension=".json",
-                    filetypes=[("JSON Skin Files", "*.json"), ("All files", "*.*")]
-                )
-                root.destroy()
-                if selected:
-                    target = selected
-            except Exception:
-                target = ""
+                    os.makedirs(d, exist_ok=True)
+                    p = os.path.join(d, safe_name)
+                    with open(p, "w", encoding="utf-8") as f:
+                        f.write(content)
+                    target = p
+                    break
+                except Exception as e:
+                    last_err = e
 
             if not target:
-                target = os.path.join(skins_dir, safe_name)
+                return {"ok": False, "reason": str(last_err or "write failed")}
 
-            if not target.lower().endswith(".json"):
-                target += ".json"
+            # Tulis juga log ringkas agar mudah dicek bila perlu
+            try:
+                log_path = os.path.join(os.path.dirname(target), "last_saved_skin.txt")
+                with open(log_path, "w", encoding="utf-8") as lf:
+                    lf.write(target + "\n")
+            except Exception:
+                pass
 
-            parent_dir = os.path.dirname(target)
-            if parent_dir:
-                os.makedirs(parent_dir, exist_ok=True)
-
-            with open(target, "w", encoding="utf-8") as f:
-                f.write(content)
             return {"ok": True, "path": target}
         except Exception as e:
-            try:
-                fallback_path = os.path.join(os.path.expanduser("~"), "LCG_Skin_fallback.json")
-                with open(fallback_path, "w", encoding="utf-8") as f:
-                    f.write(content)
-                return {"ok": True, "path": fallback_path, "fallback": True}
-            except Exception as e2:
-                return {"ok": False, "reason": f"{e}; {e2}"}
+            return {"ok": False, "reason": str(e)}
 
     def scan_folder(self):
         try:

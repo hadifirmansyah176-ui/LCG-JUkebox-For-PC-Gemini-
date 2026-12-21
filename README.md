@@ -1,7 +1,7 @@
-LCG Jukebox PC v22 (GitHub Actions EXE)
+LCG Jukebox PC v23 (GitHub Actions EXE)
 =======================================
 
-Pembaruan v22:
-- Memperbaiki crash / force close saat Save As Skin (.json) dengan mengganti dialog pywebview.create_file_dialog ke tkinter.filedialog.asksaveasfilename yang lebih aman.
-- Menambahkan folder otomatis skins/ di samping EXE (dengan fallback ke folder home user) agar penyimpanan tidak gagal.
-- Menghentikan fallback <a download> saat berjalan di dalam pywebview agar WebView2 tidak memicu penutupan/error.
+Pembaruan v23:
+- Menghilangkan pemanggilan tk.Tk() / filedialog di dalam save_skin_file (sumber crash/force close pada pywebview).
+- Menyimpan skin secara langsung dan aman ke folder skins/ di samping EXE (dengan fallback ke Documents/LCGJukebox_Skins).
+- Menambahkan guard anti-double-click (isSavingSkin) dan timestamp pada nama file skin.

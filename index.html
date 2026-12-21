@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v22</title>
+  <title>LCG Jukebox PC v23</title>
   <style>
     :root {
       --shell-bg: #d9f5ce;
@@ -955,32 +955,45 @@
       skinSubmenu.querySelectorAll(".sub-opt[data-skin]").forEach(el => { el.classList.toggle("active", el.dataset.skin === skinId); });
     }
 
-    async function saveAsSkin() {
-      const style = getComputedStyle(document.body);
-      const keys = ["--shell-bg","--topbar-bg","--panel-bg","--sub-bg","--scope-bg","--border","--text","--muted","--accent","--thumb-bg","--popup-bg"];
-      const vars = {};
-      keys.forEach(k => vars[k] = style.getPropertyValue(k).trim());
-      const payload = { name: "LCG_Custom_Skin", skin_id: currentSkin, eq: currentEq, vars };
-      const jsonText = JSON.stringify(payload, null, 2);
-      const filename = `LCG_Skin_${currentSkin}.json`;
+    let isSavingSkin = false;
+    async function saveAsSkin() {{
+      if (isSavingSkin) return;
+      isSavingSkin = true;
+      try {{
+        const style = getComputedStyle(document.body);
+        const keys = ["--shell-bg","--topbar-bg","--panel-bg","--sub-bg","--scope-bg","--border","--text","--muted","--accent","--thumb-bg","--popup-bg"];
+        const vars = {{}};
+        keys.forEach(k => vars[k] = style.getPropertyValue(k).trim());
+        const payload = {{ name: "LCG_Custom_Skin", skin_id: currentSkin, eq: currentEq, vars }};
+        const jsonText = JSON.stringify(payload, null, 2);
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+        const filename = `LCG_Skin_${{currentSkin}}_${{stamp}}.json`;
 
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_skin_file) {
-        try {
+        if (window.pywebview && window.pywebview.api && window.pywebview.api.save_skin_file) {{
           const res = await window.pywebview.api.save_skin_file(filename, jsonText);
-          if (res && res.ok) return;
-        } catch (_) {}
-      }
+          if (res && res.ok) {{
+            tvFormatInfo.textContent = "Skin saved: " + (res.path ? res.path.split(/[\\/]/).pop() : filename);
+          }} else {{
+            tvFormatInfo.textContent = "Save gagal";
+          }}
+          return;
+        }}
 
-      const blob = new Blob([jsonText], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    }
+        const blob = new Blob([jsonText], {{ type: "application/json" }});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      }} catch (err) {{
+        tvFormatInfo.textContent = "Save err";
+      }} finally {{
+        isSavingSkin = false;
+      }}
+    }}
 
     document.getElementById("optSaveAsSkin").addEventListener("click", async () => {
       menuPopup.classList.remove("open");
