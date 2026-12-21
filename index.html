@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v26</title>
+  <title>LCG Jukebox PC v27</title>
   <style>
     :root {
       --shell-bg: #d9f5ce;
@@ -604,6 +604,55 @@
       display: none;
     }
 
+
+    .lyric-view {
+      width: 100%;
+      height: 120px;
+      background: var(--sub-bg);
+      color: var(--text);
+      border-radius: 5px;
+      padding: 8px 8px;
+      font-size: 12px;
+      overflow-y: auto;
+      scroll-behavior: smooth;
+      line-height: 1.55;
+      user-select: text;
+    }
+    .lyric-line {
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: background 0.18s ease, color 0.18s ease, font-weight 0.18s ease;
+      opacity: 0.72;
+      cursor: pointer;
+    }
+    .lyric-line.active {
+      opacity: 1;
+      background: var(--accent);
+      color: #ffffff;
+      font-weight: bold;
+      transform: scale(1.01);
+    }
+    .save-as-bar {
+      display: none;
+      gap: 4px;
+      margin-bottom: 5px;
+      align-items: center;
+    }
+    .save-as-bar.open {
+      display: flex;
+    }
+    .save-as-bar input {
+      flex: 1;
+      min-width: 0;
+      padding: 4px 6px;
+      border-radius: 4px;
+      border: none;
+      background: var(--sub-bg);
+      color: var(--text);
+      font-size: 11px;
+      user-select: text;
+    }
+
     .lyric-textarea {
       width: 100%;
       height: 120px;
@@ -838,13 +887,21 @@
         <div class="drawer-title" style="flex-wrap: wrap; gap: 4px;">
           <span>Lyrick</span>
           <div style="display:flex; gap:4px; flex-wrap:wrap;">
-            <button class="top-btn-list" id="btnDownloadLyric" title="Download lirik otomatis &amp; simpan">Download Lirik</button>
+            <button class="top-btn-list" id="btnDownloadLyric" title="Download lirik otomatis &amp; simpan">Download</button>
+            <button class="top-btn-list" id="btnToggleLyricMode" title="Ganti mode Lihat/Edit">Edit</button>
             <button class="top-btn-list" id="btnSaveLyric" title="Simpan lirik">Simpan</button>
+            <button class="top-btn-list" id="btnSaveAsLyric" title="Simpan lirik dengan nama baru">Save As</button>
             <button class="top-btn-list" id="btnDeleteLyric" style="background:#b91c1c; color:#fff;" title="Hapus lirik">Hapus</button>
           </div>
         </div>
+        <div class="save-as-bar" id="saveAsLyricBar">
+          <input type="text" id="saveAsLyricName" placeholder="Nama file (mis: lagu_favorit.lrc)" />
+          <button class="top-btn-list" id="btnConfirmSaveAsLyric">OK</button>
+          <button class="top-btn-list" id="btnCancelSaveAsLyric">Batal</button>
+        </div>
         <div id="lyricStatus" style="font-size:10px; color:var(--muted); margin-bottom:4px;"></div>
-        <textarea id="lyricInput" class="lyric-textarea" placeholder="Klik Download Lirik untuk mengambil lirik otomatis, atau tulis manual di sini..."></textarea>
+        <div id="lyricView" class="lyric-view">Belum ada lirik. Klik Download atau Edit.</div>
+        <textarea id="lyricInput" class="lyric-textarea" style="display:none;" placeholder="Klik Download untuk lirik otomatis, atau tulis/tempel lirik di sini (mendukung format [mm:ss.xx])..."></textarea>
       </div>
 
       <div class="panel drawer-panel" id="drawerTool">
@@ -1359,6 +1416,7 @@
       btnPlayPause.textContent = "\u25B7";
       updateCoverArt(null);
       document.getElementById("lyricInput").value = "";
+      if (typeof renderLyricView === "function") renderLyricView("");
       renderPlaylist();
       updateNextInfo();
       applyEq();
@@ -1385,12 +1443,14 @@
       tvTitle.textContent = track.title;
       updateCoverArt(track.coverUrl);
       document.getElementById("lyricInput").value = track.lyric || "";
+      renderLyricView(track.lyric || "");
       if (window.pywebview && window.pywebview.api && window.pywebview.api.load_lyric_file && !track.lyric) {
         window.pywebview.api.load_lyric_file(track.artist, track.title, track.path || "").then((res) => {
           if (res && res.ok && res.lyric) {
             track.lyric = res.lyric;
             if (currentIndex >= 0 && tracks[currentIndex] === track) {
               document.getElementById("lyricInput").value = res.lyric;
+            renderLyricView(res.lyric);
             }
           }
         }).catch(() => {});
@@ -1516,6 +1576,162 @@
     document.getElementById("btnLoadExternalArt").addEventListener("click", () => artInput.click());
     artInput.addEventListener("change", (e) => { const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f); if (currentIndex >= 0) tracks[currentIndex].coverUrl = url; updateCoverArt(url); });
     const lyricStatus = document.getElementById("lyricStatus");
+
+    const lyricView = document.getElementById("lyricView");
+    const lyricInput = document.getElementById("lyricInput");
+    const btnToggleLyricMode = document.getElementById("btnToggleLyricMode");
+    const saveAsLyricBar = document.getElementById("saveAsLyricBar");
+    const saveAsLyricName = document.getElementById("saveAsLyricName");
+
+    let parsedLyricLines = [];
+    let isLyricEditMode = false;
+    let activeLyricIndex = -1;
+
+    function parseLyrics(rawText) {
+      const lines = (rawText || "").split(/\r?\n/);
+      const result = [];
+      const timeRegex = /\[(\d{1,2}):(\d{2})(?:\.(\d{1,3}))?\]/g;
+      let hasTimestamps = false;
+
+      for (const raw of lines) {
+        const matches = [...raw.matchAll(timeRegex)];
+        const text = raw.replace(timeRegex, "").trim();
+        if (matches.length > 0) {
+          hasTimestamps = true;
+          for (const m of matches) {
+            const min = parseInt(m[1], 10);
+            const sec = parseInt(m[2], 10);
+            const ms = m[3] ? parseInt(m[3].padEnd(3, "0"), 10) : 0;
+            const timeSec = min * 60 + sec + ms / 1000;
+            result.push({ time: timeSec, text: text || "♪" });
+          }
+        } else if (raw.trim() !== "") {
+          result.push({ time: null, text: raw.trim() });
+        }
+      }
+
+      if (hasTimestamps) {
+        result.sort((a, b) => (a.time ?? 0) - (b.time ?? 0));
+      }
+      return { lines: result, synced: hasTimestamps };
+    }
+
+    function renderLyricView(rawText) {
+      const parsed = parseLyrics(rawText);
+      parsedLyricLines = parsed.lines;
+      activeLyricIndex = -1;
+      lyricView.innerHTML = "";
+      if (parsedLyricLines.length === 0) {
+        lyricView.textContent = "Belum ada lirik. Klik Download atau Edit.";
+        return;
+      }
+      parsedLyricLines.forEach((item, idx) => {
+        const div = document.createElement("div");
+        div.className = "lyric-line";
+        div.dataset.idx = idx;
+        div.textContent = item.text;
+        if (item.time !== null) {
+          div.addEventListener("click", () => {
+            if (!isNaN(audioEl.duration) && audioEl.duration > 0) {
+              audioEl.currentTime = Math.min(audioEl.duration, item.time);
+            }
+          });
+        }
+        lyricView.appendChild(div);
+      });
+    }
+
+    function updateLyricHighlight(currentTime, duration) {
+      if (isLyricEditMode || parsedLyricLines.length === 0) return;
+      let nextIdx = -1;
+      const isSynced = parsedLyricLines[0].time !== null;
+      if (isSynced) {
+        for (let i = 0; i < parsedLyricLines.length; i++) {
+          if (parsedLyricLines[i].time !== null && currentTime >= parsedLyricLines[i].time) {
+            nextIdx = i;
+          } else if (parsedLyricLines[i].time !== null && currentTime < parsedLyricLines[i].time) {
+            break;
+          }
+        }
+      } else if (duration > 0) {
+        // Fallback proporsional untuk lirik teks biasa tanpa timestamp
+        const ratio = Math.max(0, Math.min(0.999, currentTime / duration));
+        nextIdx = Math.floor(ratio * parsedLyricLines.length);
+      }
+
+      if (nextIdx !== activeLyricIndex && nextIdx >= 0) {
+        activeLyricIndex = nextIdx;
+        const els = lyricView.querySelectorAll(".lyric-line");
+        els.forEach((el, i) => {
+          el.classList.toggle("active", i === activeLyricIndex);
+        });
+        const activeEl = els[activeLyricIndex];
+        if (activeEl) {
+          const targetTop = activeEl.offsetTop - lyricView.clientHeight / 2 + activeEl.clientHeight / 2;
+          lyricView.scrollTo({ top: Math.max(0, targetTop), behavior: "smooth" });
+        }
+      }
+    }
+
+    function setLyricMode(editMode) {
+      isLyricEditMode = editMode;
+      lyricInput.style.display = editMode ? "block" : "none";
+      lyricView.style.display = editMode ? "none" : "block";
+      btnToggleLyricMode.textContent = editMode ? "Lihat" : "Edit";
+      if (!editMode) {
+        renderLyricView(lyricInput.value);
+        if (!isNaN(audioEl.duration) && audioEl.duration > 0) {
+          updateLyricHighlight(audioEl.currentTime, audioEl.duration);
+        }
+      }
+    }
+
+    btnToggleLyricMode.addEventListener("click", () => {
+      setLyricMode(!isLyricEditMode);
+    });
+
+    // Save As Lirik (tanpa dialog tk.Tk() agar bebas force close)
+    document.getElementById("btnSaveAsLyric").addEventListener("click", () => {
+      saveAsLyricBar.classList.toggle("open");
+      if (saveAsLyricBar.classList.contains("open")) {
+        const track = currentIndex >= 0 ? tracks[currentIndex] : null;
+        const base = track ? `${track.artist} - ${track.title}` : "lirik_baru";
+        saveAsLyricName.value = base.replace(/[<>:"/\\|?*]/g, "").trim() + ".lrc";
+        saveAsLyricName.focus();
+      }
+    });
+    document.getElementById("btnCancelSaveAsLyric").addEventListener("click", () => {
+      saveAsLyricBar.classList.remove("open");
+    });
+    document.getElementById("btnConfirmSaveAsLyric").addEventListener("click", async () => {
+      const customName = (saveAsLyricName.value || "").trim() || "lirik.txt";
+      const text = lyricInput.value || "";
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.save_as_lyric_file) {
+        try {
+          const res = await window.pywebview.api.save_as_lyric_file(customName, text);
+          if (res && res.ok) {
+            lyricStatus.textContent = "Save As tersimpan: " + (res.path ? res.path.split(/[\\/]/).pop() : customName);
+          } else {
+            lyricStatus.textContent = "Save As gagal.";
+          }
+        } catch (e) {
+          lyricStatus.textContent = "Save As error.";
+        }
+      } else {
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = customName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        lyricStatus.textContent = "Save As diunduh: " + customName;
+      }
+      saveAsLyricBar.classList.remove("open");
+    });
+
     document.getElementById("btnDownloadLyric").addEventListener("click", async () => {
       if (currentIndex < 0) {
         lyricStatus.textContent = "Putar lagu dulu untuk download lirik.";
@@ -1529,6 +1745,7 @@
           if (res && res.ok && res.lyric) {
             track.lyric = res.lyric;
             document.getElementById("lyricInput").value = res.lyric;
+            renderLyricView(res.lyric);
             lyricStatus.textContent = "Tersimpan otomatis (" + (res.source || "online") + ")";
           } else {
             lyricStatus.textContent = (res && res.reason) ? res.reason : "Lirik tidak ditemukan.";
@@ -1542,6 +1759,7 @@
           if (txt) {
             track.lyric = txt;
             document.getElementById("lyricInput").value = txt;
+            renderLyricView(txt);
             lyricStatus.textContent = "Lirik ditemukan & dimuat.";
           } else {
             lyricStatus.textContent = "Lirik tidak ditemukan.";
@@ -1559,6 +1777,7 @@
       track.lyric = text;
       if (window.pywebview && window.pywebview.api && window.pywebview.api.save_lyric_file) {
         const res = await window.pywebview.api.save_lyric_file(track.artist, track.title, track.path || "", text);
+        renderLyricView(text);
         lyricStatus.textContent = (res && res.ok) ? "Lirik disimpan." : "Gagal simpan lirik.";
       } else {
         lyricStatus.textContent = "Lirik disimpan di daftar lagu.";
@@ -1577,6 +1796,7 @@
       if (window.pywebview && window.pywebview.api && window.pywebview.api.delete_lyric_file) {
         await window.pywebview.api.delete_lyric_file(track.artist, track.title, track.path || "");
       }
+      renderLyricView("");
       lyricStatus.textContent = "Lirik dihapus.";
     });
     document.getElementById("toolSpeedNormal").addEventListener("click", () => { audioEl.playbackRate = 1.0; });
@@ -1588,7 +1808,7 @@
     fileInput.addEventListener("change", (e) => { if (e.target.files.length > 0) loadFiles(e.target.files); });
     folderInput.addEventListener("change", (e) => { if (e.target.files.length > 0) loadFiles(e.target.files); });
     audioEl.addEventListener("playing", () => { if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {}); applyVolume(); });
-    audioEl.addEventListener("timeupdate", () => { if (!isNaN(audioEl.duration) && audioEl.duration > 0) { seekBar.value = (audioEl.currentTime / audioEl.duration) * 100; tvCountdown.textContent = formatCountdown(audioEl.duration - audioEl.currentTime); } });
+    audioEl.addEventListener("timeupdate", () => { if (!isNaN(audioEl.duration) && audioEl.duration > 0) { seekBar.value = (audioEl.currentTime / audioEl.duration) * 100; tvCountdown.textContent = formatCountdown(audioEl.duration - audioEl.currentTime); updateLyricHighlight(audioEl.currentTime, audioEl.duration); } });
     seekBar.addEventListener("input", () => { if (!isNaN(audioEl.duration) && audioEl.duration > 0) audioEl.currentTime = (seekBar.value / 100) * audioEl.duration; });
     audioEl.addEventListener("ended", () => playNext(true));
     audioEl.addEventListener("error", () => {

@@ -376,7 +376,7 @@ def fetch_lyrics_online(artist, title):
         if isinstance(data, list) and len(data) > 0:
             data = data[0]
         if isinstance(data, dict):
-            text = data.get("plainLyrics") or data.get("syncedLyrics") or ""
+            text = data.get("syncedLyrics") or data.get("plainLyrics") or ""
             if text.strip():
                 return text.strip(), "lrclib.net"
     except Exception:
@@ -514,6 +514,35 @@ class Api:
         except Exception as e:
             return {"ok": False, "reason": str(e), "lyric": ""}
 
+
+    def save_as_lyric_file(self, custom_name, text):
+        try:
+            safe_name = sanitize_filename(custom_name or "lyric")
+            if not safe_name.lower().endswith((".txt", ".lrc")):
+                safe_name += ".txt"
+            base_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
+            candidate_dirs = [
+                os.path.join(base_dir, "lyrics"),
+                os.path.join(os.path.expanduser("~"), "Documents", "LCGJukebox_Lyrics"),
+            ]
+            target = None
+            last_err = None
+            for d in candidate_dirs:
+                try:
+                    os.makedirs(d, exist_ok=True)
+                    p = os.path.join(d, safe_name)
+                    with open(p, "w", encoding="utf-8") as f:
+                        f.write(text or "")
+                    target = p
+                    break
+                except Exception as e:
+                    last_err = e
+            if not target:
+                return {"ok": False, "reason": str(last_err or "write failed")}
+            return {"ok": True, "path": target}
+        except Exception as e:
+            return {"ok": False, "reason": str(e)}
+
     def delete_lyric_file(self, artist, title, audio_path=""):
         try:
             deleted = []
@@ -543,5 +572,6 @@ if __name__ == "__main__":
     win.expose(api.download_and_save_lyric)
     win.expose(api.save_lyric_file)
     win.expose(api.load_lyric_file)
+    win.expose(api.save_as_lyric_file)
     win.expose(api.delete_lyric_file)
     webview.start()
