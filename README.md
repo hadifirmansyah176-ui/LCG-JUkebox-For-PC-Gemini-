@@ -1,8 +1,7 @@
-LCG Jukebox PC v16 (GitHub Actions EXE)
+LCG Jukebox PC v19 (GitHub Actions EXE)
 =======================================
 
-Pembaruan v16:
-1. Bypass createMediaElementSource / AudioContext agar audio selalu keluar langsung lewat speaker di semua backend PyWebView Windows.
-2. Menampilkan pesan error yang jelas (Err: ... / Audio Error #...) di judul jika format file gagal diputar.
-3. Waveform tetap bergerak halus saat lagu diputar tanpa bergantung pada AudioContext.
-4. Volume bar sejajar dan dialog native Mencari lagu... dengan tombol Batal tetap dipertahankan.
+Pembaruan v19 (sesuai anotasi Capture_2.PNG):
+- Kotak hijau (waveform/scope) dikecilkan tingginya menjadi 46px agar lebih ringkas.
+- Kotak merah & kuning (Album Art) diperbesar menjadi 84x84px dan sejajar dengan scope tanpa tumpang tindih.
+- Endpoint /cover + streaming HTTP/1.1 + Booster 500% + Hapus Daftar Lagu tetap aktif.

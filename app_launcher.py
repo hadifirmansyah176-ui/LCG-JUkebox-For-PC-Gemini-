@@ -1,5 +1,6 @@
 import json
 import os
+import struct
 import string
 import sys
 import threading
@@ -14,24 +15,133 @@ def resource_path(filename):
     base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
     return os.path.join(base, filename)
 
+def extract_id3_cover_bytes(file_path):
+    try:
+        with open(file_path, "rb") as f:
+            header = f.read(10)
+            if len(header) < 10 or header[0:3] != b"ID3":
+                return None, None
+            version = header[3]
+            tag_size = (
+                ((header[6] & 0x7F) << 21)
+                | ((header[7] & 0x7F) << 14)
+                | ((header[8] & 0x7F) << 7)
+                | (header[9] & 0x7F)
+            )
+            tag_data = f.read(min(tag_size, 4 * 1024 * 1024))
+        offset = 0
+        limit = len(tag_data)
+        while offset + 10 < limit:
+            frame_id = tag_data[offset:offset+4]
+            if frame_id == b"\x00\x00\x00\x00":
+                break
+            if version == 4:
+                frame_size = (
+                    ((tag_data[offset+4] & 0x7F) << 21)
+                    | ((tag_data[offset+5] & 0x7F) << 14)
+                    | ((tag_data[offset+6] & 0x7F) << 7)
+                    | (tag_data[offset+7] & 0x7F)
+                )
+            else:
+                frame_size = struct.unpack(">I", tag_data[offset+4:offset+8])[0]
+            if frame_size <= 0 or offset + 10 + frame_size > limit:
+                break
+            if frame_id == b"APIC":
+                frame = tag_data[offset+10:offset+10+frame_size]
+                if len(frame) < 4:
+                    return None, None
+                encoding = frame[0]
+                p = 1
+                mime_end = frame.find(b"\x00", p)
+                if mime_end == -1:
+                    return None, None
+                mime = frame[p:mime_end].decode("ascii", errors="ignore") or "image/jpeg"
+                p = mime_end + 1
+                p += 1
+                if encoding in (1, 2):
+                    while p + 1 < len(frame) and not (frame[p] == 0 and frame[p+1] == 0):
+                        p += 2
+                    p += 2
+                else:
+                    desc_end = frame.find(b"\x00", p)
+                    if desc_end != -1:
+                        p = desc_end + 1
+                if p < len(frame):
+                    return frame[p:], mime
+            offset += 10 + frame_size
+    except Exception:
+        pass
+    return None, None
+
+def find_folder_cover(file_path):
+    folder = os.path.dirname(file_path)
+    candidates = ["cover.jpg", "cover.jpeg", "cover.png", "folder.jpg", "folder.png", "album.jpg", "album.png"]
+    try:
+        for name in os.listdir(folder):
+            if name.lower() in candidates:
+                full = os.path.join(folder, name)
+                if os.path.isfile(full):
+                    ext = os.path.splitext(name)[1].lower()
+                    mime = "image/png" if ext == ".png" else "image/jpeg"
+                    with open(full, "rb") as f:
+                        return f.read(), mime
+    except Exception:
+        pass
+    return None, None
+
 class LocalAudioHandler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
     def log_message(self, format, *args):
         return
 
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
+        qs = urllib.parse.parse_qs(parsed.query)
+        file_path = qs.get("path", [""])[0]
+
+        if parsed.path == "/cover":
+            if not file_path or not os.path.isfile(file_path):
+                self.send_response(404)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            img_bytes, mime = extract_id3_cover_bytes(file_path)
+            if not img_bytes:
+                img_bytes, mime = find_folder_cover(file_path)
+            if not img_bytes:
+                self.send_response(404)
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", mime or "image/jpeg")
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", str(len(img_bytes)))
+            self.send_header("Connection", "close")
+            self.end_headers()
+            try:
+                self.wfile.write(img_bytes)
+            except Exception:
+                pass
+            return
+
         if parsed.path != "/audio":
             self.send_response(404)
             self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", "0")
             self.end_headers()
             return
-        qs = urllib.parse.parse_qs(parsed.query)
-        file_path = qs.get("path", [""])[0]
+
         if not file_path or not os.path.isfile(file_path):
             self.send_response(404)
             self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Content-Length", "0")
             self.end_headers()
             return
+
         ext = os.path.splitext(file_path)[1].lower()
         mime_map = {
             ".mp3": "audio/mpeg",
@@ -46,38 +156,47 @@ class LocalAudioHandler(BaseHTTPRequestHandler):
         mime = mime_map.get(ext, "application/octet-stream")
         file_size = os.path.getsize(file_path)
         range_header = self.headers.get("Range")
+
+        start = 0
+        end = file_size - 1
+        status = 200
         if range_header and range_header.startswith("bytes="):
             try:
-                start_s, end_s = range_header.replace("bytes=", "").split("-", 1)
-                start = int(start_s) if start_s else 0
-                end = int(end_s) if end_s else file_size - 1
-                end = min(end, file_size - 1)
-                length = max(0, end - start + 1)
-                self.send_response(206)
-                self.send_header("Content-Type", mime)
-                self.send_header("Accept-Ranges", "bytes")
-                self.send_header("Access-Control-Allow-Origin", "*")
-                self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
-                self.send_header("Content-Length", str(length))
-                self.end_headers()
-                with open(file_path, "rb") as f:
-                    f.seek(start)
-                    self.wfile.write(f.read(length))
-                return
+                parts = range_header.replace("bytes=", "").split("-", 1)
+                start = int(parts[0]) if parts[0] else 0
+                end = int(parts[1]) if parts[1] else file_size - 1
+                start = max(0, min(start, file_size - 1))
+                end = max(start, min(end, file_size - 1))
+                status = 206
             except Exception:
-                pass
-        self.send_response(200)
+                start = 0
+                end = file_size - 1
+                status = 200
+
+        length = max(0, end - start + 1)
+        self.send_response(status)
         self.send_header("Content-Type", mime)
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Content-Length", str(file_size))
+        self.send_header("Cache-Control", "no-cache")
+        if status == 206:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{file_size}")
+        self.send_header("Content-Length", str(length))
+        self.send_header("Connection", "close")
         self.end_headers()
-        with open(file_path, "rb") as f:
-            while True:
-                chunk = f.read(65536)
-                if not chunk:
-                    break
-                self.wfile.write(chunk)
+
+        try:
+            with open(file_path, "rb") as f:
+                f.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = f.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except Exception:
+            pass
 
 def start_audio_server():
     server = ThreadingHTTPServer(("127.0.0.1", 0), LocalAudioHandler)
@@ -149,9 +268,14 @@ def scan_with_progress_dialog(roots, port, icon_path=None, max_files=3000):
                         full = os.path.join(current_root, fname)
                         if full not in seen:
                             seen.add(full)
-                            url = f"http://127.0.0.1:{port}/audio?path={urllib.parse.quote(full)}"
+                            quoted = urllib.parse.quote(full)
+                            url = f"http://127.0.0.1:{port}/audio?path={quoted}"
+                            cover_url = f"http://127.0.0.1:{port}/cover?path={quoted}"
                             state["tracks"].append({
-                                "name": fname, "path": full, "url": url,
+                                "name": fname,
+                                "path": full,
+                                "url": url,
+                                "coverUrl": cover_url,
                                 "ext": ext.lstrip(".").upper()
                             })
                             if len(state["tracks"]) >= max_files:

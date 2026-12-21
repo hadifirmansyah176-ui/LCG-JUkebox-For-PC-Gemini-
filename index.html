@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v16</title>
+  <title>LCG Jukebox PC v19</title>
   <style>
     :root {
       --shell-bg: #d9f5ce;
@@ -193,17 +193,20 @@
     .countdown-box {
       background: var(--sub-bg);
       border-radius: 6px;
-      padding: 5px 7px;
-      font-size: 17px;
+      padding: 4px 5px;
+      font-size: 13px;
       font-weight: bold;
       color: var(--text);
-      min-width: 66px;
+      min-width: 48px;
+      width: 48px;
       text-align: center;
+      flex-shrink: 0;
     }
 
+    /* Kotak merah & kuning: Album Art diperbesar (84x84) */
     .cover-frame {
-      width: 64px;
-      height: 64px;
+      width: 84px;
+      height: 84px;
       flex-shrink: 0;
       display: flex;
       align-items: center;
@@ -218,7 +221,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 26px;
+      font-size: 30px;
       font-weight: bold;
       color: var(--text);
       overflow: hidden;
@@ -231,9 +234,10 @@
       display: none;
     }
 
+    /* Kotak hijau: waveform/scope dikecilkan tingginya */
     .scope-box {
       flex: 1;
-      height: 62px;
+      height: 46px;
       background: var(--scope-bg);
       border-radius: 6px;
       overflow: hidden;
@@ -281,7 +285,6 @@
       padding-bottom: 2px;
     }
 
-    /* === Volume Bar Wedge === */
     .vol-panel {
       position: relative;
       width: 82px;
@@ -318,18 +321,10 @@
       background: rgba(88, 92, 134, 0.45);
       border-radius: 1px;
     }
-    .vu-seg.off-red {
-      background: rgba(220, 68, 68, 0.28);
-    }
-    .vu-seg.on-green {
-      background: #00e600;
-    }
-    .vu-seg.on-yellow {
-      background: #f5d000;
-    }
-    .vu-seg.on-red {
-      background: #e11d48;
-    }
+    .vu-seg.off-red { background: rgba(220, 68, 68, 0.28); }
+    .vu-seg.on-green { background: #00e600; }
+    .vu-seg.on-yellow { background: #f5d000; }
+    .vu-seg.on-red { background: #e11d48; }
 
     .vol-left {
       position: relative;
@@ -367,22 +362,11 @@
       pointer-events: auto;
       transition: transform 0.12s ease, filter 0.12s ease;
     }
-    .speaker-btn:hover {
-      transform: scale(1.06);
-    }
-    .speaker-btn.boost-active {
-      filter: drop-shadow(0 0 8px rgba(37, 99, 235, 0.95));
-    }
-    .speaker-btn.boost-active svg .spk-cone {
-      fill: #3b82f6;
-    }
-    .speaker-btn.boost-active svg .spk-body {
-      fill: #1d4ed8;
-    }
-    .speaker-btn svg {
-      width: 38px;
-      height: 38px;
-    }
+    .speaker-btn:hover { transform: scale(1.06); }
+    .speaker-btn.boost-active { filter: drop-shadow(0 0 8px rgba(37, 99, 235, 0.95)); }
+    .speaker-btn.boost-active svg .spk-cone { fill: #3b82f6; }
+    .speaker-btn.boost-active svg .spk-body { fill: #1d4ed8; }
+    .speaker-btn svg { width: 38px; height: 38px; }
 
     .seek-wrap {
       margin-top: 8px;
@@ -586,6 +570,7 @@
       align-items: center;
     }
     .menu-opt:hover { background: var(--sub-bg); }
+    .menu-opt.danger { color: #b91c1c; }
 
     .sub-menu {
       display: none;
@@ -648,7 +633,7 @@
             </div>
           </div>
           <div class="scope-box">
-            <canvas id="waveformCanvas" width="170" height="62"></canvas>
+            <canvas id="waveformCanvas" width="170" height="46"></canvas>
           </div>
         </div>
 
@@ -671,7 +656,7 @@
             <div class="vol-wedge-edge"></div>
             <div class="vol-wedge-bars" id="volWedgeBars"></div>
             <div class="vol-left">
-              <div class="vol-num" id="tvVolPercent">100</div>
+              <div class="vol-num" id="tvVolPercent">75</div>
               <button class="speaker-btn" id="btnBooster" title="Klik untuk Booster Suara 500%">
                 <svg viewBox="0 0 64 64" aria-hidden="true">
                   <ellipse class="spk-body" cx="42" cy="34" rx="11" ry="9" fill="#9c6a0c" stroke="#2c2008" stroke-width="2"/>
@@ -744,6 +729,7 @@
         <div class="menu-opt" id="optOpenFiles">Buka File Audio...</div>
         <div class="menu-opt" id="optScanFolder">Cari Folder...</div>
         <div class="menu-opt" id="optScanDevice">Cari Semua Lagu di Perangkat</div>
+        <div class="menu-opt danger" id="optClearPlaylist">Hapus Daftar Lagu</div>
         <div class="menu-opt" id="optEqToggle"><span>Equalizer</span><span id="eqCurrentLabel">Flat &#9662;</span></div>
         <div class="sub-menu" id="eqSubmenu">
           <div class="sub-opt active" data-eq="Flat">Flat</div>
@@ -850,12 +836,49 @@
     let timerInterval = null;
     let timerRemainingSec = 0;
 
+    let audioCtx = null;
+    let mediaSource = null;
+    let gainNode = null;
+    let compressorNode = null;
+    let webAudioFailed = false;
+
     const SKIN_NAMES = {
       "left_retro": "Left Retro",
       "classic_mint": "Classic Mint",
       "mint_dark": "Dark Slate",
       "custom": "Custom Skin"
     };
+
+    function ensureBoostGraph() {
+      if (webAudioFailed) return false;
+      try {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) { webAudioFailed = true; return false; }
+          audioCtx = new AC();
+          mediaSource = audioCtx.createMediaElementSource(audioEl);
+          gainNode = audioCtx.createGain();
+          compressorNode = audioCtx.createDynamicsCompressor();
+          compressorNode.threshold.value = -10;
+          compressorNode.knee.value = 18;
+          compressorNode.ratio.value = 8;
+          compressorNode.attack.value = 0.003;
+          compressorNode.release.value = 0.15;
+
+          mediaSource.connect(gainNode);
+          gainNode.connect(compressorNode);
+          compressorNode.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+        return true;
+      } catch (e) {
+        console.warn("WebAudio Boost fallback:", e);
+        webAudioFailed = true;
+        return false;
+      }
+    }
 
     function applySkin(skinId, customVars = null) {
       currentSkin = skinId;
@@ -931,11 +954,19 @@
       volWedgeBars.appendChild(seg);
     }
 
-    // Direct volume control (bypass createMediaElementSource agar suara selalu keluar di PyWebView Windows)
     function applyVolume() {
-      const vol = Math.min(1.0, Math.max(0.0, isBoost500 ? baseVolume * 1.0 : baseVolume));
       audioEl.muted = false;
-      audioEl.volume = isBoost500 ? 1.0 : vol;
+      const targetGain = isBoost500 ? baseVolume * 5.0 : baseVolume;
+
+      if (isBoost500 && ensureBoostGraph() && gainNode) {
+        audioEl.volume = 1.0;
+        gainNode.gain.value = targetGain;
+      } else if (gainNode && !webAudioFailed) {
+        audioEl.volume = 1.0;
+        gainNode.gain.value = baseVolume;
+      } else {
+        audioEl.volume = Math.min(1.0, Math.max(0.0, targetGain));
+      }
 
       const pct = Math.round(baseVolume * 100);
       tvVolPercent.textContent = String(pct);
@@ -1074,6 +1105,15 @@
       });
     }
 
+    coverImg.onerror = () => {
+      coverImg.style.display = "none";
+      coverFallback.style.display = "inline";
+    };
+    albumArtLarge.onerror = () => {
+      albumArtLarge.style.display = "none";
+      albumArtEmpty.style.display = "block";
+    };
+
     function updateCoverArt(coverUrl) {
       if (coverUrl) {
         coverImg.src = coverUrl; coverImg.style.display = "block"; coverFallback.style.display = "none";
@@ -1094,7 +1134,7 @@
       const startLen = tracks.length;
       for (const item of list) {
         const meta = parseTrackName(item.name);
-        tracks.push({ ...meta, url: item.url, ext: item.ext || "AUDIO", coverUrl: null, lyric: "" });
+        tracks.push({ ...meta, url: item.url, ext: item.ext || "AUDIO", coverUrl: item.coverUrl || null, lyric: "" });
       }
       renderPlaylist();
       if (currentIndex === -1 && tracks.length > 0) playIndex(0);
@@ -1114,6 +1154,24 @@
       renderPlaylist();
       if (currentIndex === -1 && tracks.length > 0) playIndex(0);
       else if (tracks.length > startLen) updateNextInfo();
+    }
+
+    function clearPlaylist() {
+      audioEl.pause();
+      audioEl.removeAttribute("src");
+      audioEl.load();
+      tracks = [];
+      currentIndex = -1;
+      tvArtist.textContent = "Belum ada lagu";
+      tvTitle.textContent = "Klik Menu \u2192 Buka Lagu";
+      tvCountdown.textContent = "-0:00";
+      seekBar.value = 0;
+      btnPlayPause.textContent = "\u25B7";
+      updateCoverArt(null);
+      document.getElementById("lyricInput").value = "";
+      renderPlaylist();
+      updateNextInfo();
+      applyEq();
     }
 
     function renderPlaylist() {
@@ -1140,7 +1198,10 @@
       applyEq();
       applyVolume();
       audioEl.play()
-        .then(() => { btnPlayPause.textContent = "\u275A\u275A"; })
+        .then(() => {
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          btnPlayPause.textContent = "\u275A\u275A";
+        })
         .catch((err) => {
           tvTitle.textContent = "Err: " + (err && err.message ? err.message : "gagal play");
           btnPlayPause.textContent = "\u25B7";
@@ -1170,13 +1231,24 @@
     function playPrev() { if (tracks.length > 0) playIndex(currentIndex - 1); }
     function formatCountdown(remSec) { const s = Math.max(0, Math.floor(remSec)); return `-${Math.floor(s / 60)}:${(s % 60).toString().padStart(2, "0")}`; }
 
-    btnBooster.addEventListener("click", (e) => { e.stopPropagation(); isBoost500 = !isBoost500; applyVolume(); });
-    optToggleBoost.addEventListener("click", () => { isBoost500 = !isBoost500; applyVolume(); menuPopup.classList.remove("open"); });
+    btnBooster.addEventListener("click", (e) => {
+      e.stopPropagation();
+      isBoost500 = !isBoost500;
+      applyVolume();
+    });
+    optToggleBoost.addEventListener("click", () => {
+      isBoost500 = !isBoost500;
+      applyVolume();
+      menuPopup.classList.remove("open");
+    });
     btnPlayPause.addEventListener("click", () => {
       if (tracks.length === 0) { fileInput.click(); return; }
       applyVolume();
       if (audioEl.paused) {
-        audioEl.play().then(() => { btnPlayPause.textContent = "\u275A\u275A"; }).catch((err) => {
+        audioEl.play().then(() => {
+          if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          btnPlayPause.textContent = "\u275A\u275A";
+        }).catch((err) => {
           tvTitle.textContent = "Err: " + (err && err.message ? err.message : "gagal play");
         });
       } else {
@@ -1226,6 +1298,11 @@
       }
     });
 
+    document.getElementById("optClearPlaylist").addEventListener("click", () => {
+      menuPopup.classList.remove("open");
+      clearPlaylist();
+    });
+
     document.getElementById("optEqToggle").addEventListener("click", () => { eqSubmenu.classList.toggle("open"); });
     eqSubmenu.querySelectorAll(".sub-opt").forEach(opt => { opt.addEventListener("click", () => { currentEq = opt.dataset.eq; applyEq(); }); });
     document.getElementById("optSkinToggle").addEventListener("click", () => { skinSubmenu.classList.toggle("open"); });
@@ -1266,7 +1343,7 @@
       ctx.beginPath();
       if (!audioEl.paused && !audioEl.ended) {
         wavePhase += 0.22;
-        const amp = (h * 0.28) * Math.max(0.25, baseVolume);
+        const amp = (h * 0.28) * Math.max(0.25, baseVolume) * (isBoost500 ? 1.35 : 1.0);
         for (let x = 0; x <= w; x += 3) {
           const y = h / 2 + Math.sin(x * 0.08 + wavePhase) * amp * Math.sin(x * 0.02 + wavePhase * 0.5);
           if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
