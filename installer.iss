@@ -1,40 +1,41 @@
-; Installer Jukebox-PC (Inno Setup)
-#define NamaApp "Jukebox-PC"
-#define VersiApp "1.0"
-
+; LCG Jukebox PC - Animated Installer Script (Inno Setup)
 [Setup]
-AppId={{6B1F6C3E-4A2D-4E7B-9C55-1D2F0A7E8B31}
-AppName={#NamaApp}
-AppVersion={#VersiApp}
-AppPublisher=Anonim
-DefaultDirName={commonpf32}\Jukebox-PC
-DefaultGroupName={#NamaApp}
-DisableProgramGroupPage=yes
-PrivilegesRequired=admin
-OutputDir=Output
-OutputBaseFilename=Jukebox-PC-Setup
-SetupIconFile=icon.ico
-UninstallDisplayIcon={app}\icon.ico
-WizardImageFile=wizard_besar.bmp
-WizardSmallImageFile=wizard_kecil.bmp
-WizardStyle=modern
-Compression=lzma2
+AppName=LGC Jukebox
+AppVersion=V1.0
+AppPublisher=by.Anonim 12/2026 - Abang R
+DefaultDirName={autopf32}\Jukebox-PC
+DisableDirPage=yes
+DefaultGroupName=LGC Jukebox
+OutputDir=dist
+OutputBaseFilename=Setup-LCGJukebox-PC
+Compression=lzma2/ultra64
 SolidCompression=yes
+WizardStyle=modern
+SetupIconFile=icon.ico
+UninstallDisplayIcon={app}\LCGJukebox.exe
+PrivilegesRequired=admin
 
-[Tasks]
-Name: "desktopicon"; Description: "Buat shortcut di Desktop"; GroupDescription: "Shortcut:"; Flags: checkedonce
-
-[Dirs]
-Name: "{app}\lyrics"; Permissions: users-modify
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
 Source: "dist\LCGJukebox.exe"; DestDir: "{app}"; Flags: ignoreversion
-Source: "icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autodesktop}\Jukebox-PC"; Filename: "{app}\LCGJukebox.exe"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
-Name: "{group}\Jukebox-PC"; Filename: "{app}\LCGJukebox.exe"; IconFilename: "{app}\icon.ico"
-Name: "{group}\Uninstall Jukebox-PC"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\LGC Jukebox"; Filename: "{app}\LCGJukebox.exe"; WorkingDir: "{app}"; IconFilename: "{app}\LCGJukebox.exe"
+Name: "{group}\LGC Jukebox"; Filename: "{app}\LCGJukebox.exe"; WorkingDir: "{app}"
 
-[Run]
-Filename: "{app}\LCGJukebox.exe"; Description: "Jalankan Jukebox-PC sekarang"; Flags: nowait postinstall skipifsilent
+[Code]
+procedure CurStepChanged(CurStep: TSetupStep);
+begin
+  if CurStep = ssInstall then
+  begin
+    WizardForm.ProgressGauge.Style := npbstMarquee;
+  end
+  else if CurStep = ssPostInstall then
+  begin
+    WizardForm.ProgressGauge.Style := npbstNormal;
+    WizardForm.ProgressGauge.Position := WizardForm.ProgressGauge.Max;
+  end;
+end;
