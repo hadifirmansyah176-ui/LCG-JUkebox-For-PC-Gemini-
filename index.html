@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v24</title>
+  <title>LCG Jukebox PC v25</title>
   <style>
     :root {
       --shell-bg: #d9f5ce;
@@ -46,6 +46,121 @@
       --thumb-bg: #facc15;
       --popup-bg: #1e293b;
     }
+
+    /* === MODERN SKINS === */
+    body[data-skin="cyber_neon"] {
+      --shell-bg: #0b0f19;
+      --topbar-bg: #111827;
+      --panel-bg: #161f33;
+      --sub-bg: #1f2d4a;
+      --scope-bg: #060913;
+      --border: transparent;
+      --text: #e2e8f0;
+      --muted: #38bdf8;
+      --accent: #ec4899;
+      --thumb-bg: #22d3ee;
+      --popup-bg: #111827;
+    }
+
+    body[data-skin="nord_frost"] {
+      --shell-bg: #2e3440;
+      --topbar-bg: #242933;
+      --panel-bg: #3b4252;
+      --sub-bg: #434c5e;
+      --scope-bg: #1f242d;
+      --border: transparent;
+      --text: #eceff4;
+      --muted: #88c0d0;
+      --accent: #5e81ac;
+      --thumb-bg: #a3be8c;
+      --popup-bg: #2e3440;
+    }
+
+    body[data-skin="emerald_night"] {
+      --shell-bg: #06281e;
+      --topbar-bg: #041c15;
+      --panel-bg: #0b3b2c;
+      --sub-bg: #13523e;
+      --scope-bg: #02140f;
+      --border: transparent;
+      --text: #ecfdf5;
+      --muted: #6ee7b7;
+      --accent: #10b981;
+      --thumb-bg: #fbbf24;
+      --popup-bg: #06281e;
+    }
+
+    body[data-skin="sunset_glass"] {
+      --shell-bg: #2b1d2e;
+      --topbar-bg: #1f1422;
+      --panel-bg: #3d263f;
+      --sub-bg: #543252;
+      --scope-bg: #180e1a;
+      --border: transparent;
+      --text: #fff1f2;
+      --muted: #fda4af;
+      --accent: #f97316;
+      --thumb-bg: #fde047;
+      --popup-bg: #2b1d2e;
+    }
+
+    /* === CLASSIC SKINS === */
+    body[data-skin="winamp_classic"] {
+      --shell-bg: #1e2228;
+      --topbar-bg: #2c313a;
+      --panel-bg: #15181c;
+      --sub-bg: #323842;
+      --scope-bg: #000000;
+      --border: transparent;
+      --text: #00ff41;
+      --muted: #9aa0a6;
+      --accent: #f59e0b;
+      --thumb-bg: #00ff41;
+      --popup-bg: #23272e;
+    }
+
+    body[data-skin="symbian_gold"] {
+      --shell-bg: #3e2f1c;
+      --topbar-bg: #2b2012;
+      --panel-bg: #523e24;
+      --sub-bg: #6b5231;
+      --scope-bg: #1e160c;
+      --border: transparent;
+      --text: #fef3c7;
+      --muted: #fcd34d;
+      --accent: #d97706;
+      --thumb-bg: #f59e0b;
+      --popup-bg: #3e2f1c;
+    }
+
+    body[data-skin="sony_walkman"] {
+      --shell-bg: #1a1a1d;
+      --topbar-bg: #2c2c32;
+      --panel-bg: #252529;
+      --sub-bg: #3a3a42;
+      --scope-bg: #0f0f12;
+      --border: transparent;
+      --text: #f5f5f7;
+      --muted: #ff7a00;
+      --accent: #ff6600;
+      --thumb-bg: #ff8c33;
+      --popup-bg: #252529;
+    }
+
+    body[data-skin="silver_cd"] {
+      --shell-bg: #d1d5db;
+      --topbar-bg: #9ca3af;
+      --panel-bg: #e5e7eb;
+      --sub-bg: #cbd5e1;
+      --scope-bg: #1e293b;
+      --border: transparent;
+      --text: #111827;
+      --muted: #374151;
+      --accent: #1d4ed8;
+      --thumb-bg: #2563eb;
+      --popup-bg: #e5e7eb;
+    }
+
 
     * {
       box-sizing: border-box;
@@ -762,10 +877,18 @@
           <div class="sub-opt" data-eq="Reggae">Reggae</div>
         </div>
         <div class="menu-opt" id="optSkinToggle"><span>Skin</span><span id="skinCurrentLabel">Left Retro &#9662;</span></div>
-        <div class="sub-menu" id="skinSubmenu">
+        <div class="sub-menu" id="skinSubmenu" style="max-height: 190px; overflow-y: auto;">
           <div class="sub-opt active" data-skin="left_retro">Left Retro (Biru Kiri)</div>
           <div class="sub-opt" data-skin="classic_mint">Classic Mint (Hijau/Ungu)</div>
           <div class="sub-opt" data-skin="mint_dark">Dark Slate</div>
+          <div class="sub-opt" data-skin="cyber_neon">Modern: Cyber Neon</div>
+          <div class="sub-opt" data-skin="nord_frost">Modern: Nord Frost</div>
+          <div class="sub-opt" data-skin="emerald_night">Modern: Emerald Night</div>
+          <div class="sub-opt" data-skin="sunset_glass">Modern: Sunset Glow</div>
+          <div class="sub-opt" data-skin="winamp_classic">Classic: Winamp Matrix</div>
+          <div class="sub-opt" data-skin="symbian_gold">Classic: Symbian Gold</div>
+          <div class="sub-opt" data-skin="sony_walkman">Classic: Walkman Orange</div>
+          <div class="sub-opt" data-skin="silver_cd">Classic: Silver Hi-Fi</div>
         </div>
         <div class="menu-opt" id="optAlbumArt">Album Art</div>
         <div class="menu-opt" id="optLyric">Lyrick</div>
@@ -867,7 +990,14 @@
       "left_retro": "Left Retro",
       "classic_mint": "Classic Mint",
       "mint_dark": "Dark Slate",
-      "custom": "Custom Skin"
+      "cyber_neon": "Cyber Neon",
+      "nord_frost": "Nord Frost",
+      "emerald_night": "Emerald Night",
+      "sunset_glass": "Sunset Glow",
+      "winamp_classic": "Winamp Matrix",
+      "symbian_gold": "Symbian Gold",
+      "sony_walkman": "Walkman Orange",
+      "silver_cd": "Silver Hi-Fi"
     };
 
     const EQ_PRESETS = {

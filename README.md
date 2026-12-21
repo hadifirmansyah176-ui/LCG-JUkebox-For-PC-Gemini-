@@ -1,7 +1,8 @@
-LCG Jukebox PC v24 (Normal / Rollback dari v21)
-===============================================
+LCG Jukebox PC v25 (GitHub Actions EXE)
+=======================================
 
-Perubahan v24:
-- Kembali ke basis v21 yang normal dan stabil.
-- Menghapus tombol "Save As Skin (.json)" dan "Load Skin (.json)" serta menonaktifkan expose save_skin_file di app_launcher.py agar tidak memicu force close.
-- Semua fitur utama v21 tetap utuh: cover tengah 128x112 px, waveform/scope ringkas, Booster 500%, Equalizer, Hapus Daftar Lagu, dan 3 preset Skin bawaan (Left Retro, Classic Mint, Dark Slate).
+Pembaruan v25:
+- Menambahkan 8 skin baru (4 tema Modern + 4 tema Classic) tanpa fitur Save/Load Skin agar tetap stabil dan bebas force close.
+- Modern: Cyber Neon, Nord Frost, Emerald Night, Sunset Glow.
+- Classic: Winamp Matrix, Symbian Gold, Walkman Orange, Silver Hi-Fi.
+- Submenu Skin kini dilengkapi scroll (max-height: 190px) agar muat rapi di layar.
