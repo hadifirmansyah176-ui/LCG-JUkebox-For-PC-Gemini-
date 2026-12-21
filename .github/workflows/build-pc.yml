@@ -23,10 +23,11 @@ jobs:
 
       - name: Build EXE with Icon
         run: |
+          Remove-Item -Recurse -Force build, dist -ErrorAction SilentlyContinue
           if (Test-Path "icon.ico") {
-            python -m PyInstaller --noconfirm --onefile --windowed --name "LCGJukebox" --icon "icon.ico" --add-data "index.html;." app_launcher.py
+            python -m PyInstaller --clean --noconfirm --onefile --windowed --name "LCGJukebox" --icon "icon.ico" --add-data "index.html;." app_launcher.py
           } else {
-            python -m PyInstaller --noconfirm --onefile --windowed --name "LCGJukebox" --add-data "index.html;." app_launcher.py
+            python -m PyInstaller --clean --noconfirm --onefile --windowed --name "LCGJukebox" --add-data "index.html;." app_launcher.py
           }
 
       - name: Verify EXE built
