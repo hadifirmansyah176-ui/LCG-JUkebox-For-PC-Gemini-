@@ -507,16 +507,33 @@ class Api:
     def load_lyric_file(self, artist, title, audio_path=""):
         try:
             candidates = []
-            if audio_path and os.path.isfile(audio_path):
-                base, _ = os.path.splitext(audio_path)
-                candidates.extend([base + ".txt", base + ".lrc"])
+            if audio_path:
+                raw_path = urllib.parse.unquote(str(audio_path)).strip()
+                if raw_path.startswith("file:///"):
+                    raw_path = raw_path[8:]
+                norm_audio = os.path.normpath(raw_path)
+                if os.path.isfile(norm_audio):
+                    base, _ = os.path.splitext(norm_audio)
+                    candidates.extend([base + ".lrc", base + ".txt"])
             base_dir = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
-            fname = sanitize_filename(f"{artist} - {title}" if artist else title)
-            candidates.append(os.path.join(base_dir, "lyrics", fname + ".txt"))
+            names = []
+            if artist and title:
+                names.append(sanitize_filename(f"{artist} - {title}"))
+            if title:
+                names.append(sanitize_filename(title))
+            for folder in [
+                os.path.join(base_dir, "lyrics"),
+                os.path.join(os.path.expanduser("~"), "Documents", "LCGJukebox_Lyrics"),
+            ]:
+                for n in names:
+                    candidates.append(os.path.join(folder, n + ".lrc"))
+                    candidates.append(os.path.join(folder, n + ".txt"))
             for p in candidates:
                 if os.path.isfile(p):
                     with open(p, "r", encoding="utf-8", errors="ignore") as f:
-                        return {"ok": True, "lyric": f.read(), "path": p}
+                        content = f.read()
+                        if content.strip():
+                            return {"ok": True, "lyric": content, "path": p}
             return {"ok": False, "lyric": ""}
         except Exception as e:
             return {"ok": False, "reason": str(e), "lyric": ""}

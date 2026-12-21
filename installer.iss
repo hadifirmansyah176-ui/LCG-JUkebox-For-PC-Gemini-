@@ -23,8 +23,11 @@ Source: "dist\LCGJukebox.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autodesktop}\LGC Jukebox"; Filename: "{app}\LCGJukebox.exe"; WorkingDir: "{app}"; IconFilename: "{app}\LCGJukebox.exe"
-Name: "{group}\LGC Jukebox"; Filename: "{app}\LCGJukebox.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\LGC Jukebox"; Filename: "{app}\LCGJukebox.exe"; WorkingDir: "{app}"; IconFilename: "{app}\LCGJukebox.exe"; IconIndex: 0
+Name: "{group}\LGC Jukebox"; Filename: "{app}\LCGJukebox.exe"; WorkingDir: "{app}"; IconFilename: "{app}\LCGJukebox.exe"; IconIndex: 0
+
+[Run]
+Filename: "ie4uinit.exe"; Parameters: "-show"; Flags: runhidden nowait; StatusMsg: "Refreshing icon cache..."
 
 [Code]
 procedure CurStepChanged(CurStep: TSetupStep);

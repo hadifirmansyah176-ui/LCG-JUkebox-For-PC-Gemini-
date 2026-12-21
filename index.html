@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LCG Jukebox PC v30</title>
+  <title>LCG Jukebox PC v32</title>
   <style>
     :root {
       --shell-bg: #d9f5ce;
@@ -1600,18 +1600,22 @@ Abang R</div>
       tvArtist.textContent = track.artist;
       tvTitle.textContent = track.title;
       updateCoverArt(track.coverUrl);
-      document.getElementById("lyricInput").value = track.lyric || "";
+      lyricInput.value = track.lyric || "";
       renderLyricView(track.lyric || "");
-      if (window.pywebview && window.pywebview.api && window.pywebview.api.load_lyric_file && !track.lyric) {
+      if (window.pywebview && window.pywebview.api && window.pywebview.api.load_lyric_file) {
         window.pywebview.api.load_lyric_file(track.artist, track.title, track.path || "").then((res) => {
           if (res && res.ok && res.lyric) {
             track.lyric = res.lyric;
             if (currentIndex >= 0 && tracks[currentIndex] === track) {
-              document.getElementById("lyricInput").value = res.lyric;
-            renderLyricView(res.lyric);
+              lyricInput.value = res.lyric;
+              renderLyricView(res.lyric);
+              if (typeof lyricStatus !== "undefined" && lyricStatus) {
+                lyricStatus.textContent = "Lirik dimuat otomatis.";
+              }
             }
           }
         }).catch(() => {});
+      }
       }
       applyVolume();
       audioEl.play()
